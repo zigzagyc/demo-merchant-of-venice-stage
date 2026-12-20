@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《威尼斯商人・法庭交鋒》互動排練與演出台</title>
+<style>
+  :root {
+    --primary: #7c1d24;
+    --accent: #e8c068;
+    --accent-soft: #fff3d6;
+    --bg-deep: #121016;
+    --wechat-green: #07c160;
+    --wechat-bubble: #95ec69;
+    --font-main: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; min-height: 100%;
+    font-family: var(--font-main);
+    background: var(--bg-deep);
+    color: #fdf6e9;
+    user-select: none;
+  }
+  body:not(.in-stage) {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body.in-stage {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ================= SETUP / CONTROL PANEL ================= */
+  #setupView {
+    width: 100%; min-height: 100dvh;
+    background:
+      radial-gradient(circle at 15% 15%, color-mix(in srgb, var(--primary) 45%, transparent), transparent 52%),
+      radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 52%),
+      var(--bg-deep);
+    padding: 26px 20px 64px;
+  }
+  .refresh-btn {
+    background: rgba(240, 199, 110, 0.2) !important;
+    border-color: rgba(240, 199, 110, 0.65) !important;
+    color: #fff6dc !important;
+    font-weight: 700 !important;
+  }
+  .ver-badge { font-size: 12px; color: #cbb99a; align-self: center; }
+
+  /* Optional mobile download grid */
+  .dl-section {
+    background: linear-gradient(135deg, rgba(143, 29, 36, 0.24), rgba(26, 18, 22, 0.92));
+    border-color: rgba(240, 199, 110, 0.42);
+  }
+  .dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .dl-card {
+    display: flex; align-items: center; gap: 11px;
+    padding: 11px 13px; border-radius: 13px; text-decoration: none; color: #fff8eb;
+    background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(240, 199, 110, 0.30);
+    transition: all 0.16s ease;
+  }
+  .dl-card:hover { background: rgba(240, 199, 110, 0.16); border-color: var(--accent); transform: translateY(-1px); }
+  .dl-ico { font-size: 24px; line-height: 1; flex-shrink: 0; }
+  .dl-meta { display: flex; flex-direction: column; min-width: 0; }
+  .dl-title { font-size: 14px; font-weight: 700; color: #fff4d8; line-height: 1.3; }
+  .dl-sub { font-size: 12px; color: #d1c0a3; margin-top: 2px; line-height: 1.3; }
+
+  /* Fullscreen Lyric MV / Video Layer (true 100% edge-to-edge fullscreen, zero clutter!) */
+  #stageVideoWrap {
+    position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 90;
+    background: #000; display: none; align-items: center; justify-content: center;
+  }
+  #stageVideo { width: 100%; height: 100%; object-fit: contain; background: #000; }
+  #stageView.has-mv-video #bgScrim,
+  #stageView.has-mv-video #stageHeader,
+  #stageView.has-mv-video #sceneContent,
+  #stageView.has-mv-video #teleprompter,
+  #stageView.has-mv-video #liveSubtitleBar,
+  #stageView.has-mv-video #liveCueToast,
+  #stageView.has-mv-video #cartoonVideo,
+  #stageView.has-mv-video #pipSwapBtn { display: none !important; }
+
+  /* Live Performance Cinema Subtitle Bar (toggled by liveSubtitles / 'S' key) */
+  #liveSubtitleBar {
+    display: none;
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: max(18px, env(safe-area-inset-bottom)); z-index: 45;
+    width: min(92vw, 1140px);
+    padding: 13px 26px; border-radius: 18px;
+    background: rgba(14, 10, 14, 0.88);
+    border: 2px solid rgba(240, 199, 110, 0.72);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72);
+    text-align: center; pointer-events: none;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .live-sub-inner { display: inline-flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 8px 14px; }
+  .live-sub-role {
+    display: inline-block; padding: 3px 13px; border-radius: 999px;
+    font-size: clamp(16px, 1.8vw, 22px); font-weight: 800; color: #fff;
+    vertical-align: middle; flex-shrink: 0;
+  }
+  .live-sub-text {
+    font-size: clamp(22px, 2.7vw, 35px); font-weight: 800; line-height: 1.38;
+    color: #fffaf0; text-shadow: 0 2px 8px rgba(0,0,0,0.85);
+  }
+  #liveSubtitleBar.is-long .live-sub-text { font-size: clamp(18px, 2.15vw, 27px); line-height: 1.36; }
+  body.showing-live-sub .bottom-summary-bar,
+  body.has-bottom-dock .bottom-summary-bar,
+  body.has-bottom-dock .takeaway-line { display: none !important; }
+  body.showing-live-sub #liveCueToast { bottom: auto; top: 68px; right: 18px; }
+  @media (max-width: 720px) {
+    #liveSubtitleBar { width: 94vw; padding: 10px 14px; bottom: max(10px, env(safe-area-inset-bottom)); }
+    .live-sub-role { font-size: 13.5px; padding: 2px 9px; }
+    .live-sub-text { font-size: 18px; }
+    #liveSubtitleBar.is-long .live-sub-text { font-size: 15.5px; }
+  }
+  #stageView.has-mv-video #stageCanvas {
+    position: fixed !important; inset: 0 !important; top: 0 !important; right: 0 !important;
+    width: 100vw !important; height: 100dvh !important; aspect-ratio: auto !important;
+    border: none !important; border-radius: 0 !important; box-shadow: none !important;
+  }
+  #stageView.has-mv-video #hudBar {
+    position: fixed !important; top: max(10px, env(safe-area-inset-top)); right: 12px;
+    z-index: 120 !important; opacity: 0.14; transition: opacity 0.25s;
+  }
+  #stageView.has-mv-video #hudBar:hover { opacity: 1; }
+
+  /* Hide Console Mode */
+  #btnShowConsole {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); right: 14px; z-index: 120;
+    display: none; align-items: center; gap: 6px;
+    padding: 8px 14px; border-radius: 999px;
+    border: 1px solid rgba(240, 199, 110, 0.45);
+    background: rgba(18, 12, 16, 0.42); color: rgba(255, 246, 224, 0.88);
+    font-size: 13px; font-weight: 700; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-family: inherit;
+  }
+  #btnShowConsole:hover { background: rgba(18, 12, 16, 0.78); color: #fff; }
+  body.console-hidden #hudBar { display: none !important; }
+  body.console-hidden #btnShowConsole { display: inline-flex !important; }
+  body.console-hidden.has-practice-line #teleprompter {
+    background: rgba(14, 10, 14, 0.88);
+    border-top: 1.5px solid rgba(240, 199, 110, 0.38);
+    padding: 12px 22px calc(12px + env(safe-area-inset-bottom));
+  }
+  body.console-hidden.has-practice-line #teleprompter .tp-footer,
+  body.console-hidden.has-practice-line #teleprompter #tpProgress,
+  body.console-hidden.has-practice-line #teleprompter #tpAiFlag,
+  body.console-hidden.has-practice-line #teleprompter #tpHumanRecFlag { display: none !important; }
+  body.console-hidden:not(.has-practice-line) #teleprompter { display: none !important; }
+
+  /* 4-Mode Stage (PPTX) / Cartoon Video PiP Switcher */
+  #cartoonVideo {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: #0e0a0d; z-index: 2; display: none; pointer-events: none;
+  }
+  #pipSwapBtn {
+    position: fixed; z-index: 95; display: none;
+    padding: 4px 10px; border-radius: 999px;
+    border: 1px solid rgba(240, 199, 110, 0.75);
+    background: rgba(18, 12, 16, 0.78); color: #fff4d2;
+    font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  #stageView.mode-video-only #stageCanvas { background: #0e0a0d !important; background-image: none !important; }
+  #stageView.mode-video-only #bgScrim,
+  #stageView.mode-video-only #stageHeader,
+  #stageView.mode-video-only #sceneContent { opacity: 0 !important; pointer-events: none !important; }
+  #stageView.mode-video-only #cartoonVideo {
+    display: block !important; z-index: 4;
+    bottom: var(--stage-bot-safe, 0px); height: auto;
+  }
+  #stageView.mode-pptx-pip-video #timePill { display: none !important; }
+  #stageView.mode-pptx-pip-video #cartoonVideo {
+    display: block !important; position: fixed;
+    top: 64px; right: 16px; left: auto; bottom: auto;
+    width: min(36vw, 430px); height: auto; aspect-ratio: 16 / 9;
+    border-radius: 14px; border: 2px solid rgba(240, 199, 110, 0.85);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 55; pointer-events: auto; cursor: pointer;
+  }
+  #stageView.mode-pptx-pip-video #pipSwapBtn { display: inline-flex; top: 72px; right: 24px; }
+  #stageView.mode-video-pip-pptx #cartoonVideo {
+    display: block !important; position: fixed; left: 0; right: 0; top: 0;
+    bottom: var(--stage-bot-safe, 0px); width: 100%; height: auto; z-index: 1;
+  }
+  #stageView.mode-video-pip-pptx #stageCanvas {
+    position: fixed !important; top: 64px !important; right: 16px !important; left: auto !important; bottom: auto !important;
+    width: min(36vw, 430px) !important; height: auto !important; aspect-ratio: 16 / 9 !important;
+    border-radius: 14px; overflow: hidden; border: 2px solid rgba(240, 199, 110, 0.85);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65); z-index: 55; cursor: pointer;
+  }
+  #stageView.mode-video-pip-pptx #stageHeader { transform: scale(0.45); transform-origin: top left; width: 222%; }
+  #stageView.mode-video-pip-pptx #sceneContent { transform: scale(0.42); transform-origin: center center; }
+  #stageView.mode-video-pip-pptx #pipSwapBtn { display: inline-flex; top: 72px; right: 24px; }
+  #stageView.mode-video-pip-pptx #hudBar { position: fixed !important; z-index: 110; }
+  #stageView.mode-video-pip-pptx #teleprompter { position: fixed !important; left: 0; right: 0; bottom: 0; z-index: 105; }
+  #stageView.mode-video-pip-pptx #liveCueToast { position: fixed !important; z-index: 106; }
+  #stageView.has-mv-video #cartoonVideo,
+  #stageView.has-mv-video #pipSwapBtn { display: none !important; }
+  @media (max-width: 720px) {
+    #stageView.mode-pptx-pip-video #cartoonVideo,
+    #stageView.mode-video-pip-pptx #stageCanvas {
+      width: min(48vw, 220px) !important; top: 58px !important; right: 10px !important;
+    }
+    #stageView.mode-pptx-pip-video #pipSwapBtn,
+    #stageView.mode-video-pip-pptx #pipSwapBtn { top: 62px; right: 14px; font-size: 11px; padding: 3px 8px; }
+  }
+  .setup-wrap { max-width: 1120px; margin: 0 auto; }
+  .hero-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 22px 28px; border-radius: 20px;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 88%, #000), rgba(32, 16, 22, 0.94));
+    border: 1.5px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    margin-bottom: 20px;
+  }
+  .hero-bar h1 { font-size: clamp(24px, 3.2vw, 34px); color: var(--accent-soft); }
+  .hero-bar p { color: #ebd7b2; font-size: 14.5px; margin-top: 4px; }
+
+  .mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+  @media (max-width: 680px) { .mode-tabs { grid-template-columns: 1fr; } }
+  .mode-card {
+    cursor: pointer; text-align: left;
+    padding: 18px 22px; border-radius: 18px;
+    background: rgba(255,255,255,0.04);
+    border: 2px solid rgba(255,255,255,0.12);
+    color: #fff; transition: all 0.2s ease; font-family: inherit;
+  }
+  .mode-card:hover { background: rgba(255,255,255,0.08); }
+  .mode-card.active {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 48%, transparent), color-mix(in srgb, var(--accent) 20%, transparent));
+    border-color: var(--accent);
+    box-shadow: 0 0 24px rgba(240, 199, 110, 0.18);
+  }
+  .mode-card .mode-title { font-size: 19px; font-weight: 800; color: var(--accent-soft); margin-bottom: 5px; }
+  .mode-card .mode-desc { font-size: 13.5px; color: #ddd0bc; line-height: 1.55; }
+
+  .panel-section {
+    background: rgba(26, 18, 22, 0.86);
+    border: 1px solid rgba(240, 199, 110, 0.24);
+    border-radius: 18px; padding: 18px 22px; margin-bottom: 16px;
+  }
+  .section-head {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    margin-bottom: 12px;
+  }
+  .section-head h2 { font-size: 17.5px; color: var(--accent); }
+  .section-hint { font-size: 13.5px; color: #cbbba2; line-height: 1.5; margin-bottom: 12px; }
+
+  .role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+  .role-toggle {
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    padding: 13px 11px; border-radius: 14px;
+    background: rgba(255,255,255,0.04); border: 1.5px solid rgba(255,255,255,0.14);
+    cursor: pointer; transition: all 0.18s; text-align: center;
+  }
+  .role-toggle:hover { border-color: rgba(240,199,110,0.55); transform: translateY(-1px); }
+  .role-toggle.is-human { background: rgba(217, 119, 6, 0.22); border-color: #f59e0b; }
+  .role-toggle.is-ai { background: rgba(14, 116, 144, 0.22); border-color: #38bdf8; }
+  .role-avatar-mini {
+    width: 60px; height: 60px; border-radius: 50%; object-fit: cover;
+    border: 2.5px solid var(--accent); background: #2c1c20;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 23px; font-weight: 700; color: var(--accent-soft);
+  }
+  .role-name { font-size: 15.5px; font-weight: 700; color: #fff; }
+  .role-status-pill { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .is-human .role-status-pill { background: #f59e0b; color: #1c1008; }
+  .is-ai .role-status-pill { background: #0284c7; color: #fff; }
+
+  .actor-edit-row { display: flex; gap: 6px; width: 100%; margin-top: 3px; }
+  .actor-name-input {
+    width: 100%; padding: 4px 7px; border-radius: 7px; font-size: 12.5px;
+    background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.2); color: #fff;
+    text-align: center; font-family: inherit;
+  }
+  .voice-set-select {
+    width: 100%; margin-top: 3px; padding: 4px 6px; border-radius: 7px; font-size: 12px;
+    background: rgba(15, 23, 42, 0.85); color: #e0f2fe; border: 1px solid rgba(56, 189, 248, 0.55);
+    font-family: inherit; cursor: pointer;
+  }
+  .photo-btn {
+    padding: 4px 8px; border-radius: 7px; font-size: 12px; cursor: pointer;
+    background: rgba(240,199,110,0.2); border: 1px solid rgba(240,199,110,0.5); color: var(--accent-soft);
+    white-space: nowrap; font-family: inherit;
+  }
+  .photo-btn:hover { background: rgba(240,199,110,0.35); }
+
+  .quick-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .chip-btn {
+    padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #f5ebd6;
+    font-family: inherit; transition: 0.15s;
+  }
+  .chip-btn:hover { background: rgba(240,199,110,0.25); border-color: var(--accent); }
+
+  .options-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .opt-label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #f0e4d0; cursor: pointer; }
+  .opt-label input[type="checkbox"] { width: 17px; height: 17px; accent-color: #f59e0b; cursor: pointer; }
+  select.clean-select {
+    padding: 7px 12px; border-radius: 10px; font-size: 13.5px; font-family: inherit;
+    background: #28191e; color: #fff; border: 1px solid rgba(240,199,110,0.45);
+  }
+
+  .human-audio-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 16px; border-radius: 12px;
+    background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(52, 211, 153, 0.35);
+    font-size: 13.5px; color: #d1fae5;
+  }
+
+  .launch-bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: center; margin-top: 22px; }
+  .btn-primary {
+    padding: 14px 36px; border-radius: 999px; font-size: 18px; font-weight: 800; cursor: pointer;
+    background: linear-gradient(135deg, #d97706, #b91c1c);
+    color: #fffaf0; border: 2px solid var(--accent);
+    box-shadow: 0 8px 28px rgba(185, 28, 28, 0.42); font-family: inherit;
+  }
+  .btn-primary:hover { transform: translateY(-2px); }
+  .btn-secondary {
+    padding: 13px 24px; border-radius: 999px; font-size: 15.5px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.08); color: #f5e9d4; border: 1.5px solid rgba(240,199,110,0.45);
+    font-family: inherit;
+  }
+
+  /* ================= STAGE / PROJECTOR VIEW ================= */
+  #stageView { display: none; position: relative; width: 100vw; height: 100vh; height: 100dvh; background: #0e0a0c; overflow: hidden; }
+  #stageCanvas {
+    position: relative; width: 100%; height: 100%;
+    background-size: cover; background-position: center;
+    transition: background-image 0.35s ease;
+  }
+  .bg-scrim {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(12,8,12,0.72) 0%, rgba(12,8,12,0.18) 38%, rgba(12,8,12,0.22) 68%, rgba(12,8,12,0.78) 100%);
+  }
+  .bg-scrim.dark-full { background: rgba(12,8,12,0.52); }
+
+  .stage-header {
+    position: absolute; top: 24px; left: 36px; right: 36px; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .stage-header-left { display: flex; align-items: center; gap: 16px; }
+  .act-pill {
+    padding: 8px 22px; border-radius: 999px; font-size: clamp(16px, 1.5vw, 22px); font-weight: 800;
+    background: var(--primary); color: #fff; letter-spacing: 2px;
+  }
+  .act-title { font-size: clamp(22px, 2.5vw, 38px); font-weight: 800; color: var(--accent-soft); text-shadow: 0 2px 12px rgba(0,0,0,0.7); }
+  .time-pill {
+    padding: 7px 18px; border-radius: 999px; font-size: clamp(14px, 1.25vw, 19px);
+    background: rgba(25, 18, 22, 0.85); color: var(--accent); border: 1px solid rgba(240,199,110,0.4);
+  }
+
+  #sceneContent {
+    position: absolute;
+    left: 0; right: 0;
+    top: var(--stage-top-safe, 0px);
+    bottom: var(--stage-bot-safe, 0px);
+    z-index: 4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px 44px;
+    overflow-y: auto;
+  }
+  /* Compact upper scene cards cleanly whenever bottom subtitle bar or rehearsal teleprompter is visible */
+  body.has-bottom-dock #sceneContent { padding: 8px 36px; }
+  body.has-bottom-dock .cover-badge { padding: 5px 20px; font-size: clamp(13px, 1.3vw, 18px); margin-bottom: 10px; }
+  body.has-bottom-dock .cover-title { font-size: clamp(32px, 5vw, 68px); }
+  body.has-bottom-dock .cover-sub { font-size: clamp(16px, 1.8vw, 24px); margin-top: 8px; }
+  body.has-bottom-dock .finale-box { margin-top: 12px; padding: 14px 28px; font-size: clamp(17px, 1.85vw, 26px); line-height: 1.5; }
+  body.has-bottom-dock .quote-card { padding: 13px 26px; margin-bottom: 10px; border-radius: 16px; width: min(1040px, 92vw); }
+  body.has-bottom-dock .quote-text { font-size: clamp(16px, 1.85vw, 25px); line-height: 1.44; }
+  body.has-bottom-dock .quote-ref { margin-top: 6px; font-size: clamp(13.5px, 1.3vw, 18px); }
+
+  .cover-badge {
+    padding: 9px 28px; border-radius: 999px; font-size: clamp(16px, 1.6vw, 24px); font-weight: 700;
+    background: color-mix(in srgb, var(--primary) 92%, #000); color: #ffe498; border: 1.5px solid var(--accent);
+    margin-bottom: 20px;
+  }
+  .cover-title { font-size: clamp(44px, 7vw, 102px); font-weight: 900; color: #ffeeb9; text-shadow: 0 6px 28px rgba(0,0,0,0.72); text-align: center; }
+  .cover-sub { font-size: clamp(20px, 2.2vw, 32px); color: #fff8ec; margin-top: 16px; text-shadow: 0 2px 12px rgba(0,0,0,0.8); text-align: center; }
+  .finale-box {
+    margin-top: 24px; padding: 26px 44px; border-radius: 22px;
+    background: rgba(68, 16, 18, 0.92); border: 2.5px solid var(--accent);
+    text-align: center; font-size: clamp(21px, 2.3vw, 34px); font-weight: 700; line-height: 1.65;
+    color: #fff8e8; max-width: 960px;
+  }
+
+  .cast-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; width: min(1200px, 94vw); }
+  .cast-card {
+    display: flex; align-items: center; gap: 16px; padding: 15px 18px; border-radius: 18px;
+    background: rgba(36, 18, 22, 0.92); border: 2px solid rgba(228, 184, 96, 0.8);
+  }
+  .cast-card img, .cast-avatar-fallback {
+    width: clamp(68px, 7.5vw, 106px); height: clamp(68px, 7.5vw, 106px);
+    border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 3px solid var(--accent);
+    display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; color: #fff;
+  }
+  .cast-card-role { font-size: clamp(19px, 1.9vw, 26px); font-weight: 800; color: #ffecb2; }
+  .cast-card-tag { font-size: clamp(13px, 1.15vw, 16px); color: #eee2d2; margin: 4px 0 7px; }
+  .cast-card-actor {
+    display: inline-block; padding: 4px 12px; border-radius: 999px;
+    background: rgba(98, 38, 46, 0.9); color: #fff8e6; font-size: clamp(13px, 1.15vw, 15px); font-weight: 700;
+  }
+
+  .quote-card {
+    width: min(1040px, 90vw); padding: 28px 40px; border-radius: 22px; margin-bottom: 14px;
+    background: rgba(24, 20, 28, 0.92); border: 2.5px solid var(--accent);
+    text-align: center; box-shadow: 0 12px 36px rgba(0,0,0,0.55);
+  }
+  .quote-card.is-error {
+    background: #ffeaea; border: 3px solid #d72626; color: #af1212; text-align: left;
+  }
+  .quote-text { font-size: clamp(22px, 2.6vw, 38px); font-weight: 800; color: #fff6de; line-height: 1.52; }
+  .quote-card.is-error .quote-text { color: #af1212; font-size: clamp(19px, 2vw, 28px); }
+  .quote-ref { margin-top: 12px; text-align: right; font-size: clamp(17px, 1.7vw, 24px); color: var(--accent); }
+  .quote-card.is-error .quote-ref { color: #b91c1c; font-weight: 700; text-align: left; margin-top: 0; margin-bottom: 8px; }
+  .takeaway-line { margin-top: 10px; font-size: clamp(17px, 1.6vw, 23px); color: #ffe09a; font-weight: 700; text-align: center; }
+
+  .alert-stage {
+    width: 100%; height: 100%; position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: #24080c; animation: alarmBg 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes alarmBg { from { background: #1d070a; } to { background: #4a0d14; } }
+  .alert-box {
+    width: min(920px, 88vw); padding: 26px 30px; border-radius: 30px;
+    background: #12141a; border: 5px solid #ef4444; box-shadow: 0 0 50px rgba(239, 68, 68, 0.45);
+  }
+  .alert-banner { padding: 16px 24px; border-radius: 18px; background: #dc2626; color: #fff; font-size: clamp(24px, 2.8vw, 42px); font-weight: 900; text-align: center; margin-bottom: 16px; }
+  .alert-card { padding: 18px 24px; border-radius: 18px; background: #20222c; border: 2px solid #8c2d2d; font-size: clamp(17px, 1.85vw, 26px); line-height: 1.65; }
+  .alert-counter { font-size: clamp(30px, 3.8vw, 54px); font-weight: 900; color: #ff4e4e; margin-left: 10px; }
+  .alert-call { margin-top: 16px; padding: 15px 22px; border-radius: 16px; background: #16a34a; color: #fff; font-size: clamp(18px, 1.9vw, 26px); font-weight: 800; text-align: center; }
+
+  .chat-shell {
+    width: min(1080px, 92vw); height: min(580px, 64vh); border-radius: 22px; overflow: hidden;
+    background: #ededed; border: 3px solid #505a6e; display: flex; flex-direction: column;
+  }
+  .chat-head { background: #f7f7f7; border-bottom: 1.5px solid #d7d7d7; padding: 14px 22px; font-size: clamp(19px, 1.9vw, 26px); font-weight: 800; color: #191919; }
+  .chat-body { flex: 1; padding: 16px 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+  .chat-row { display: flex; align-items: flex-start; gap: 12px; animation: popIn 0.25s ease; }
+  .chat-row.mine { flex-direction: row-reverse; }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .chat-av { width: 46px; height: 46px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #fff; }
+  .chat-name { font-size: 13.5px; color: #737373; font-weight: 700; margin-bottom: 4px; }
+  .chat-bubble { max-width: 740px; padding: 11px 17px; border-radius: 14px; background: #fff; color: #191919; font-size: clamp(17px, 1.65vw, 23px); line-height: 1.48; }
+  .chat-row.mine .chat-bubble { background: var(--wechat-bubble); }
+  .chat-input-bar { background: #f7f7f7; border-top: 1.5px solid #d4d4d4; padding: 12px 18px; display: flex; align-items: center; gap: 12px; }
+  .chat-input-box { flex: 1; min-height: 54px; padding: 10px 15px; border-radius: 12px; background: #fff; border: 1.5px solid #d7d7d7; color: #1e1e1e; font-size: clamp(16px, 1.45vw, 20px); line-height: 1.4; }
+  .chat-send-btn { padding: 11px 22px; border-radius: 12px; font-size: 19px; font-weight: 800; background: #c8cdc8; color: #fff; border: none; }
+  .chat-send-btn.ready { background: var(--wechat-green); }
+
+  .bottom-summary-bar {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    width: min(1120px, 90vw); padding: 13px 26px; border-radius: 16px;
+    background: rgba(28, 18, 20, 0.88); border: 1.5px solid rgba(235, 190, 102, 0.75);
+    font-size: clamp(16px, 1.5vw, 22px); font-weight: 700; color: #fff0cd; text-align: center;
+  }
+  body.rehearsal-mode .bottom-summary-bar { display: none; }
+
+  /* ================= REHEARSAL TELEPROMPTER DOCK ================= */
+  #teleprompter {
+    display: none;
+    position: absolute; left: 22px; right: 22px; bottom: 16px; z-index: 20;
+    padding: 15px 22px; border-radius: 20px;
+    background: rgba(16, 12, 18, 0.94); border: 2px solid rgba(240, 199, 110, 0.45);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.72);
+  }
+  body.rehearsal-mode #teleprompter { display: block; }
+  #teleprompter.your-turn {
+    border-color: #fbbf24;
+    background: linear-gradient(135deg, rgba(64, 28, 12, 0.96), rgba(32, 14, 20, 0.96));
+    box-shadow: 0 0 34px rgba(251, 191, 36, 0.42);
+  }
+  .tp-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .tp-speaker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .tp-role-badge { padding: 4px 14px; border-radius: 999px; font-size: 15.5px; font-weight: 800; color: #fff; }
+  .tp-turn-flag { padding: 4px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 800; background: #fbbf24; color: #241004; }
+  .tp-ai-flag { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(14, 165, 233, 0.25); color: #7dd3fc; border: 1px solid #38bdf8; }
+  .tp-human-rec-flag { padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; background: rgba(16, 185, 129, 0.25); color: #6ee7b7; border: 1px solid #34d399; }
+  .tp-stage-dir { font-size: 13.5px; color: #d6c3a5; font-style: italic; }
+
+  .tp-line { font-size: clamp(19px, 2.15vw, 29px); font-weight: 700; color: #fffaf0; line-height: 1.48; }
+  .tp-line.is-masked {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px;
+    padding: 11px 16px; border-radius: 14px; cursor: pointer;
+    background: rgba(255, 255, 255, 0.06); border: 1.5px dashed rgba(251, 191, 36, 0.55);
+    color: #fcd34d; font-size: clamp(16px, 1.75vw, 21px); font-weight: 600;
+  }
+  .tp-line.is-masked:hover { background: rgba(251, 191, 36, 0.14); }
+  .tp-peek-hint { font-size: 13.5px; color: #e5d5bc; font-weight: 500; white-space: nowrap; }
+
+  .tp-footer {
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.12);
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 13px; color: #c8b89f;
+  }
+  .tp-controls { display: flex; flex-wrap: wrap; gap: 7px; }
+  .tp-btn {
+    padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2); font-family: inherit;
+  }
+  .tp-btn:hover { background: rgba(240,199,110,0.28); border-color: var(--accent); }
+  .tp-btn.primary { background: #d97706; border-color: var(--accent); }
+  .tp-btn.recording { background: #dc2626; border-color: #fca5a5; animation: recPulse 1s infinite; }
+  @keyframes recPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.65; } }
+
+  #hudBar { position: absolute; top: 14px; right: 18px; z-index: 30; display: flex; align-items: center; gap: 8px; transition: opacity 0.25s; }
+  body.live-mode #hudBar { opacity: 0.14; }
+  body.live-mode #hudBar:hover { opacity: 1; }
+  .hud-btn {
+    padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+    background: rgba(15, 12, 16, 0.8); color: #f5ebd6; border: 1px solid rgba(240,199,110,0.45); font-family: inherit;
+  }
+  .hud-btn:hover { background: var(--primary); }
+
+  #liveCueToast {
+    display: none; position: absolute; bottom: 18px; right: 24px; z-index: 25;
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(20, 14, 18, 0.85); border: 1px solid rgba(240,199,110,0.5);
+    font-size: 14px; color: var(--accent-soft);
+  }
+
+  /* ================= MOBILE PHONE RESPONSIVE TUNING ================= */
+  @media (max-width: 680px) {
+    #setupView { padding: 14px 12px 48px; }
+    .hero-bar { padding: 16px; }
+    .panel-section { padding: 14px; }
+    #hudBar { top: 8px; right: 10px; gap: 5px; }
+    .hud-btn { padding: 5px 9px; font-size: 12px; }
+    .stage-header { top: 46px; left: 12px; right: 12px; gap: 8px; flex-wrap: wrap; }
+    .act-pill { padding: 4px 12px; font-size: 13px; letter-spacing: 1px; }
+    .act-title { font-size: 17px; }
+    .time-pill { padding: 4px 10px; font-size: 12px; }
+
+    #sceneContent { padding: 8px 12px; justify-content: flex-start; overflow-y: auto; }
+    body.has-bottom-dock .quote-card { padding: 10px 14px; margin-bottom: 8px; }
+    body.has-bottom-dock .quote-text { font-size: 15px; line-height: 1.4; }
+    body.has-bottom-dock .quote-ref { font-size: 12.5px; margin-top: 4px; }
+
+    .cast-board { grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .cast-card { flex-direction: column; text-align: center; padding: 10px 8px; gap: 6px; }
+    .cast-card img, .cast-avatar-fallback { width: 58px; height: 58px; font-size: 22px; }
+    .cast-card-role { font-size: 16px; }
+    .cast-card-tag { font-size: 11.5px; margin: 2px 0 4px; }
+    .cast-card-actor { font-size: 11.5px; padding: 3px 8px; }
+
+    .quote-card { width: 100%; padding: 18px 16px; }
+    .quote-text { font-size: 19px; }
+    .alert-box { width: 94vw; padding: 14px; }
+    .alert-banner { font-size: 20px; padding: 12px; }
+    .alert-card { font-size: 14px; padding: 12px 14px; }
+    .alert-counter { font-size: 26px; }
+    .alert-call { font-size: 15px; padding: 10px; }
+    .chat-shell { width: 100%; height: 46dvh; }
+    .chat-head { padding: 10px 14px; font-size: 17px; }
+    .chat-body { padding: 12px; gap: 10px; }
+    .chat-av { width: 34px; height: 34px; font-size: 15px; }
+    .chat-bubble { font-size: 15px; padding: 9px 12px; }
+    .chat-input-bar { padding: 8px 10px; }
+    .chat-input-box { min-height: 40px; font-size: 14px; padding: 7px 10px; }
+    .chat-send-btn { padding: 8px 14px; font-size: 15px; }
+    .finale-box { padding: 16px 18px; font-size: 18px; }
+
+    #teleprompter {
+      left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom));
+      padding: 12px 14px; border-radius: 16px;
+    }
+    .tp-line {
+      font-size: 17.5px; line-height: 1.45;
+      max-height: 23dvh; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    }
+    .tp-line.is-masked { font-size: 14.5px; padding: 10px 12px; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .tp-footer { margin-top: 8px; padding-top: 6px; gap: 6px; }
+    #tpNextHint { width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .tp-controls { width: 100%; justify-content: space-between; gap: 5px; }
+    .tp-btn { padding: 7px 9px; font-size: 12px; flex: 1 1 auto; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== SETUP / CONTROL PANEL ==================== -->
+<div id="setupView">
+  <div class="setup-wrap">
+    <div class="hero-bar">
+      <div>
+        <h1 id="heroTitle">🎭 互動排練與演出控制台</h1>
+        <p id="heroSub">支援「個人分角色 AI／真人錄音對戲排練（含盲背模式）」＋「正式演出全屏投影（聲優開關＋遙控器控制）」</p>
+      </div>
+      <div class="quick-btns">
+        <button class="chip-btn refresh-btn" onclick="forceReloadLatest()">🔄 刷新最新版</button>
+        <button class="chip-btn" onclick="resetDefaults()">↺ 恢復預設</button>
+        <span class="ver-badge" id="verBadge">版本 12/19 22:22</span>
+      </div>
+    </div>
+
+    <div class="panel-section dl-section" id="downloadSection" style="display:none;">
+      <div class="section-head" style="margin-bottom:10px;">
+        <h2>📥 劇本、動畫預覽與投影檔案下載（手機點開即看）</h2>
+      </div>
+      <div class="dl-grid" id="downloadGrid"></div>
+    </div>
+
+    <div class="mode-tabs">
+      <button class="mode-card active" id="modeRehearsalBtn" onclick="selectMode('rehearsal')">
+        <div class="mode-title">🏠 個人排練模式（在家對戲＋盲背）</div>
+        <div class="mode-desc">選擇您要練習的角色：<strong>您的台詞自動靜音＋支援三段隱藏台詞盲背</strong>，其他角色自動播放 AI 或真人錄音跟您對戲！</div>
+      </button>
+      <button class="mode-card" id="modeLiveBtn" onclick="selectMode('live')">
+        <div class="mode-title">🎬 正式演出模式（大屏幕投影）</div>
+        <div class="mode-desc">隱藏提詞器，遙控器按一下就切幕或觸發聲優！<strong>有真人現場配音的聲優可直接關閉其錄音</strong>，其餘自動播放。</div>
+      </button>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-head">
+        <h2 id="stageSectionTitle">1. 舞台角色設定（點擊卡片切換「我要排練／播放對戲錄音」）</h2>
+        <div class="quick-btns">
+          <button class="chip-btn" onclick="setAllStageAI()">全劇自動試聽</button>
+          <button class="chip-btn" onclick="setAllStageHuman()">舞台演員全真人</button>
+        </div>
+      </div>
+      <p class="section-hint">
+        💡 橘框「🎤 我要排練／真人演出」＝關閉該角色語音；藍框「🤖／🎙 播放語音」＝自動播放 AI 或已替換的真人錄音。下方可直接填寫演員姓名與上傳頭像照片（顯示於《登場人物介紹》頁）。
+      </p>
+      <div class="role-grid" id="stageRoleGrid"></div>
+    </div>
+
+    <div class="panel-section" id="voSection">
+      <div class="section-head">
+        <h2>2. 幕後聲優設定（若有真人現場配音，點擊切換為「真人配音／靜音」）</h2>
+        <div class="quick-btns">
+          <button class="chip-btn" onclick="setAllVO(true)">聲優全開錄音</button>
+          <button class="chip-btn" onclick="setAllVO(false)">聲優全改真人配音</button>
+        </div>
+      </div>
+      <div class="role-grid" id="voRoleGrid"></div>
+    </div>
+
+    <!-- Human Recording Override Section -->
+    <div class="panel-section">
+      <div class="section-head">
+        <h2>3. 真人演員錄音取代 AI（選配）</h2>
+        <div class="quick-btns">
+          <button class="chip-btn" onclick="document.getElementById('batchAudioUploader').click()">📁 批次匯入真人錄音檔（按編號配對如 L01.m4a）</button>
+          <button class="chip-btn" id="btnClearHumanAudio" onclick="clearRuntimeHumanAudio()" style="display:none;">清除本次匯入</button>
+        </div>
+      </div>
+      <div class="human-audio-bar">
+        <span id="humanAudioStatus">💡 可將真人錄音以台詞編號命名（例如 <code>L01.mp3</code>、<code>L09.m4a</code>）批次匯入取代 AI 語音，或在排練時直接按「🎙 錄製本句」用麥克風錄下自己的聲音並下載分享！</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="section-head"><h2>4. 排練與播放選項</h2></div>
+      <div class="options-row">
+        <label class="opt-label" id="maskModeWrap">
+          背詞模式：
+          <select class="clean-select" id="selMaskMode" onchange="saveSettings()">
+            <option value="show">👀 顯示全部台詞（熟悉劇本）</option>
+            <option value="hide_mine">🙈 隱藏我的台詞（盲背自測）</option>
+            <option value="hide_all">🎭 全隱藏・純聽音對戲（實戰脫稿）</option>
+          </select>
+        </label>
+        <label class="opt-label" id="autoNextWrap">
+          <input type="checkbox" id="chkAutoNext" checked onchange="saveSettings()">
+          對手說完自動接下一句（輪到您才暫停）
+        </label>
+        <label class="opt-label" id="autoSlideWrap">
+          <input type="checkbox" id="chkAutoSlide" onchange="setAutoSlide(this.checked)">
+          ⏭ 幕間自動過渡（轉場頁自動翻頁，全 AI 時免手點播完全劇）
+        </label>
+        <label class="opt-label" id="liveSubWrap">
+          <input type="checkbox" id="chkLiveSub" onchange="setLiveSubtitles(this.checked)">
+          📺 正式演出顯示大屏幕電影字幕（翻頁筆逐句推進，演出中按 S 隨時開關）
+        </label>
+        <label class="opt-label">
+          起始位置：
+          <select class="clean-select" id="selStartAct"></select>
+        </label>
+        <label class="opt-label">
+          播放語速：
+          <select class="clean-select" id="selRate" onchange="saveSettings()">
+            <option value="0.85">0.85x 慢速背詞</option>
+            <option value="1.0" selected>1.0x 標準語速</option>
+            <option value="1.15">1.15x 緊湊流暢</option>
+          </select>
+        </label>
+        <label class="opt-label" id="displayModeWrap" style="display:none;">
+          畫面顯示：
+          <select class="clean-select" id="selDisplayMode" onchange="setDisplayMode(this.value)">
+            <option value="pptx_only">📄 僅投影片（PPTX Only）</option>
+            <option value="video_only">🎥 僅動畫視頻（Video Only）</option>
+            <option value="pptx_pip_video">🖼️ 投影片＋動畫畫中畫</option>
+            <option value="video_pip_pptx">🎬 動畫＋投影片畫中畫</option>
+          </select>
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="chkHideConsole" onchange="setConsoleHidden(this.checked)">
+          隱藏控制台（練習僅顯示台詞；自動播放保留恢復鈕）
+        </label>
+      </div>
+    </div>
+
+    <div class="launch-bar">
+      <button class="btn-primary" onclick="startShow(false)">▶ 開始播放（進入舞台視窗）</button>
+      <button class="btn-secondary" onclick="startShow(true)">⛶ 直接全屏啟動（推薦教會投影）</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== STAGE / PROJECTOR VIEW ==================== -->
+<div id="stageView">
+  <video id="cartoonVideo" playsinline webkit-playsinline muted preload="auto" onclick="event.stopPropagation(); swapPipMain()"></video>
+  <button id="pipSwapBtn" onclick="event.stopPropagation(); swapPipMain()" title="互換主畫面與畫中畫">⇄ 切換</button>
+  <div id="stageCanvas">
+    <div class="bg-scrim" id="bgScrim"></div>
+    <div id="stageVideoWrap"><video id="stageVideo" playsinline webkit-playsinline preload="metadata"></video></div>
+
+    <div id="hudBar">
+      <button class="hud-btn" onclick="prevStep()" title="上一步 (←)">◀ 上步</button>
+      <button class="hud-btn" onclick="replayCurrent()" title="重播 (R)">🔁 重播</button>
+      <button class="hud-btn" id="btnPipMode" onclick="event.stopPropagation(); cycleDisplayMode()" title="切換畫面模式 (P)" style="display:none;">🖼️ 投影片</button>
+      <button class="hud-btn" id="btnAutoSlide" onclick="event.stopPropagation(); toggleAutoSlide()" title="切換幕間自動過渡 (A)">⏭ 幕間自動：關</button>
+      <button class="hud-btn" id="btnLiveSub" onclick="event.stopPropagation(); toggleLiveSubtitles()" title="開關正式演出大屏幕字幕 (S)" style="display:none;">📺 字幕：關</button>
+      <button class="hud-btn" onclick="event.stopPropagation(); toggleConsoleHidden()" title="隱藏控制台 (C)">🙈 隱藏控制</button>
+      <button class="hud-btn" onclick="toggleFullscreen()" title="全屏 (F)">⛶ 全屏</button>
+      <button class="hud-btn" onclick="exitToSetup()" title="返回設定 (Esc)">⚙ 設定</button>
+    </div>
+    <button id="btnShowConsole" onclick="event.stopPropagation(); toggleConsoleHidden()" title="恢復顯示控制台 (C)">👁 顯示控制</button>
+
+    <div class="stage-header" id="stageHeader" style="display:none;">
+      <div class="stage-header-left">
+        <div class="act-pill" id="actPill"></div>
+        <div class="act-title" id="actTitle"></div>
+      </div>
+      <div class="time-pill" id="timePill"></div>
+    </div>
+
+    <div id="sceneContent"></div>
+    <div id="liveSubtitleBar"><div class="live-sub-inner"><span class="live-sub-role" id="liveSubRole"></span><span class="live-sub-text" id="liveSubText"></span></div></div>
+    <div id="liveCueToast"></div>
+
+    <div id="teleprompter">
+      <div class="tp-top">
+        <div class="tp-speaker">
+          <span class="tp-role-badge" id="tpRoleBadge"></span>
+          <span class="tp-turn-flag" id="tpTurnFlag" style="display:none;">🎤 輪到您說台詞！說完按空白鍵／遙控器繼續</span>
+          <span class="tp-ai-flag" id="tpAiFlag" style="display:none;">🤖 AI 對戲播放中…</span>
+          <span class="tp-human-rec-flag" id="tpHumanRecFlag" style="display:none;">🎙 真人錄音播放中…</span>
+          <span class="tp-stage-dir" id="tpStageDir"></span>
+        </div>
+        <div id="tpProgress" style="font-size:13px; color:#d8c8ae;"></div>
+      </div>
+      <div class="tp-line" id="tpLine" onclick="event.stopPropagation(); togglePeekIfMasked()"></div>
+      <div class="tp-footer">
+        <div id="tpNextHint"></div>
+        <div class="tp-controls">
+          <button class="tp-btn" id="btnCycleMask" onclick="event.stopPropagation(); cycleMaskMode()">👀 台詞：全顯示</button>
+          <button class="tp-btn" id="btnPeek" onclick="event.stopPropagation(); togglePeek()" style="display:none;">👀 偷看提詞 (H)</button>
+          <button class="tp-btn" id="btnDemo" onclick="event.stopPropagation(); playDemoVoice()" style="display:none;">🔊 聽示範 (V)</button>
+          <button class="tp-btn" id="btnRecLine" onclick="event.stopPropagation(); toggleRecordLine()" style="display:none;">🎙 錄製本句</button>
+          <button class="tp-btn" id="btnDlRec" onclick="event.stopPropagation(); downloadCurrentRecording()" style="display:none;">💾 下載錄音</button>
+          <button class="tp-btn" onclick="event.stopPropagation(); prevStep()">⏮ 上一句</button>
+          <button class="tp-btn" onclick="event.stopPropagation(); replayCurrent()">🔁 重播</button>
+          <button class="tp-btn" onclick="event.stopPropagation(); toggleConsoleHidden()" title="隱藏控制台 (C)">🙈 隱藏控制</button>
+          <button class="tp-btn primary" onclick="event.stopPropagation(); nextStep()">⏭ 下一句</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="photoUploader" accept="image/*" style="display:none;">
+<input type="file" id="batchAudioUploader" accept="audio/*" multiple style="display:none;">
+
+<script>
+/* =====================================================================
+ * INJECTED PLAY MANIFEST
+ * ===================================================================== */
+const MANIFEST = {"title": "威尼斯商人・法庭交鋒", "subtitle": "公義不可偏廢，慈悲更勝審判（莎士比亞公版經典・Google Docs 自動同步示範）", "event_badge": "經典舞台劇示範樣本", "language": "zh-Hant", "theme": {"primary": "#7c1d24", "accent": "#e8c068", "bg_deep": "#121016"}, "downloads": [{"icon": "🎥", "title": "2D 動畫排練預覽視頻 MP4", "sub": "1280×720 連續走位＋4 支話筒零跨翼交接＋古典配樂", "href": "video/威尼斯商人_動畫排練預覽.mp4"}, {"icon": "📱", "title": "手機大字劇本 PDF", "sub": "A5 豎屏大字體・免縮放輕鬆背詞", "href": "威尼斯商人法庭交鋒_劇本_手機大字版.pdf"}, {"icon": "📝", "title": "完整劇本 Word 原稿", "sub": "色標角色台詞與話筒表・便於修訂列印", "href": "威尼斯商人法庭交鋒_劇本.docx", "download": true}, {"icon": "📊", "title": "16:9 舞台投影簡報 PPTX", "sub": "威尼斯油畫背景＋遙控翻頁內嵌音訊", "href": "威尼斯商人_法庭交鋒_舞台簡報.pptx", "download": true}], "roles": [{"id": "duke", "name": "威尼斯公爵", "category": "stage", "tagline": "威嚴莊重・公正仁厚（①金麥專屬・坐中央審判椅）", "color": "#d97706", "voice": {"edge": "zh-CN-YunjianNeural", "rate": "-6%", "pitch": "-5Hz", "say_fallback": "Tingting", "fx": "none"}, "avatar": "assets/avatar_duke.png"}, {"id": "shylock", "name": "夏洛克", "category": "stage", "tagline": "冷峻精明・執意依約（②紅麥專屬・左翼進出）", "color": "#dc2626", "voice": {"edge": "zh-CN-YunyangNeural", "rate": "+5%", "pitch": "-3Hz", "say_fallback": "Tingting", "fx": "none"}, "avatar": "assets/avatar_shylock.png"}, {"id": "antonio", "name": "安東尼奧", "category": "stage", "tagline": "沉穩坦然・重情重義（③藍麥專屬・右翼進出）", "color": "#2563eb", "voice": {"edge": "zh-CN-YunxiNeural", "rate": "-3%", "pitch": "-2Hz", "say_fallback": "Tingting", "fx": "none"}, "avatar": "assets/avatar_antonio.png"}, {"id": "bassanio", "name": "巴薩尼奧", "category": "stage", "tagline": "熱血焦急・雙倍贖友（④青麥先持・右翼遞麥給鮑西婭）", "color": "#0891b2", "voice": {"edge": "zh-CN-YunxiNeural", "rate": "+8%", "pitch": "+3Hz", "say_fallback": "Tingting", "fx": "none"}, "avatar": "assets/avatar_bassanio.png"}, {"id": "portia", "name": "鮑西婭（法學博士）", "category": "stage", "tagline": "機智從容・一字逆轉（④青麥由巴薩尼奧右翼順手遞交）", "color": "#7c3aed", "voice": {"edge": "zh-CN-XiaoxiaoNeural", "rate": "+2%", "pitch": "+0Hz", "say_fallback": "Tingting", "fx": "none"}, "avatar": "assets/avatar_portia.png"}, {"id": "crowd", "name": "法庭群眾／全體", "category": "chorus", "icon": "👥", "tagline": "群眾驚呼喝彩與全體謝幕齊聲", "color": "#16a34a", "voice": {"edge": "zh-CN-XiaoxiaoNeural", "rate": "+4%", "pitch": "+1Hz", "say_fallback": "Tingting", "fx": "none"}}], "scenes": {"cover": {"layout": "cover", "bg": "assets/bg_cover.jpg", "badge": "莎士比亞公版經典・Google Docs 自動同步樣本", "title": "威尼斯商人・法庭交鋒", "subtitle": "公義不可偏廢，慈悲更勝審判"}, "cast": {"layout": "cast", "bg": "assets/bg_cover.jpg", "act_pill": "演 員 陣 容", "title": "登場人物與 4 支話筒分配", "time_pill": "約 3.5 分鐘精華版"}, "scene1": {"layout": "backdrop", "bg": "assets/bg_courtroom.jpg", "act_pill": "第 一 場", "title": "冷酷契約・絕境對峙", "time_pill": "威尼斯高等法庭", "pill_color": "#8f1d24", "footer_bar": "極簡佈景：中央固定 1 把主審高背椅｜4 支話筒零跨翼（①金公爵・②紅夏洛克・③藍安東尼奧・④青巴薩尼奧）"}, "scene2": {"layout": "backdrop", "bg": "assets/bg_courtroom.jpg", "act_pill": "第 二 場", "title": "白衣博士・慈悲名言", "time_pill": "巴爾薩澤博士主審", "pill_color": "#1e3a8a", "footer_bar": "右翼同側遞麥：巴薩尼奧順手將 ④青麥 交給從右翼步入的鮑西婭"}, "mercy_card": {"layout": "card", "bg": "assets/bg_finale.jpg", "badge": "莎士比亞經典名言・《慈悲頌》", "cards": [{"body": "「慈悲不是出於勉強，它像甘霖一樣從天上降下塵世；它不但給幸福於受施的人，也同樣給幸福於施與的人。」", "ref": "—— 威廉·莎士比亞《威尼斯商人》第四幕第一場", "style": "gold"}], "takeaway": "公義需要律法的尺，人間更需要慈悲的光。"}, "scene3": {"layout": "backdrop", "bg": "assets/bg_courtroom.jpg", "act_pill": "第 三 場", "title": "一字逆轉・不能流一滴血", "time_pill": "法庭高潮反轉", "pill_color": "#b45309", "footer_bar": "高潮反轉：契約只給一磅肉，卻沒給一滴血！"}, "finale": {"layout": "finale", "bg": "assets/bg_finale.jpg", "badge": "經典謝幕", "title": "公義不可偏廢，慈悲更勝審判！", "box_lines": ["感謝各位欣賞《威尼斯商人・法庭交鋒》", "Google Docs 自動同步 × 舞台排練全套件示範"]}}, "timeline": [{"id": "S01", "act": "cover", "act_label": "開場片頭", "kind": "slide", "scene": "cover", "role": "sfx", "dir": "開演前停留，伴隨古典大鍵琴序曲", "text": "開場片頭：《威尼斯商人・法庭交鋒》"}, {"id": "S02", "act": "cast", "act_label": "登場人物介紹", "kind": "slide", "scene": "cast", "role": "sfx", "dir": "介紹 5 位角色與 4 支無線話筒分配", "text": "登場人物與 4 支話筒分配"}, {"id": "S03", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "slide", "scene": "scene1", "role": "sfx", "dir": "【背景】威尼斯莊嚴法庭大廳；公爵自右翼入座中央高背椅，夏洛克自左翼、安東尼奧與巴薩尼奧自右翼上場", "text": "第一場：冷酷契約・絕境對峙"}, {"id": "L01", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "duke", "dir": "端坐中央審判椅，沉聲開口（持①金麥）", "text": "肅靜！今天開庭審理夏洛克訴安東尼奧違約一案。夏洛克，大家都以為你只不過是逼他到最後關頭，最終還是會動慈悲之心，放棄割肉的條款吧？", "tts_text": "肅靜！今天開庭審理夏洛克訴安東尼奧違約一案。夏洛克，大家都以為你只不過是逼他到最後關頭，最終還是會動慈悲之心，放棄割肉的條款吧？"}, {"id": "L02", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "shylock", "dir": "冷笑，手持契約與天平，步出左側（持②紅麥）", "text": "殿下，我已憑著安息日起誓，一定要照約執行！我不要金幣，我只要我那張契約上寫明的一磅肉！", "tts_text": "殿下，我已憑著安息日起誓，一定要照約執行！我不要金幣，我只要我那張契約上寫明的一磅肉！"}, {"id": "L03", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "bassanio", "dir": "急步上前，舉起錢袋（持④青麥）", "text": "冷血的傢伙！你借他三千塊金幣，我現在雙倍還你六千！放了他吧！", "tts_text": "冷血的傢伙！你借他三千塊金幣，我現在雙倍還你六千！放了他吧！"}, {"id": "L04", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "shylock", "dir": "不屑搖頭", "text": "就算這六千塊每一塊都分成六份，每份再翻六倍，我也不要！我只要照約行刑！", "tts_text": "就算這六千塊每一塊都分成六份，每份再翻六倍，我也不要！我只要照約行刑！"}, {"id": "L05", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "antonio", "dir": "平靜攔住巴薩尼奧，嘆息（持③藍麥）", "text": "巴薩尼奧，別跟漲潮的大海講道理了。他心硬如鐵，就讓法庭快點宣判吧。", "tts_text": "巴薩尼奧，別跟漲潮的大海講道理了。他心硬如鐵，就讓法庭快點宣判吧。"}, {"id": "L06", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "duke", "dir": "皺眉", "text": "夏洛克，你如果不肯慈悲待人，將來怎麼能指望別人慈悲待你？", "tts_text": "夏洛克，你如果不肯慈悲待人，將來怎麼能指望別人慈悲待你？"}, {"id": "L07", "act": "scene1", "act_label": "第一場：冷酷契約・絕境對峙", "kind": "line", "scene": "scene1", "role": "shylock", "dir": "振振有詞", "text": "殿下，法律就是法律！如果您拒絕我的要求，威尼斯的憲章和商譽就成了廢紙！我站在這兒，只要求依法判決！", "tts_text": "殿下，法律就是法律！如果您拒絕我的要求，威尼斯的憲章和商譽就成了廢紙！我站在這兒，只要求依法判決！"}, {"id": "S04", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "slide", "scene": "scene2", "role": "sfx", "dir": "【遞麥時刻】鮑西婭自右翼從容步入，巴薩尼奧順手遞上 ④青麥", "text": "第二場：白衣博士・慈悲名言"}, {"id": "L08", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "duke", "dir": "點頭示意右翼方向", "text": "既然如此，有請帕多瓦著名法學家派來的代表——年輕的巴爾薩澤博士主審此案！", "tts_text": "既然如此，有請帕多瓦著名法學家派來的代表，年輕的巴爾薩澤博士主審此案！"}, {"id": "L09", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "portia", "dir": "接過巴薩尼奧遞來的 ④青麥，翻閱契約，目光清亮", "text": "這份契約的確字字合法，按照威尼斯的法律，夏洛克有權在商人胸口附近割下一磅肉。——不過夏洛克，在動刀之前，你必須慈悲。", "tts_text": "這份契約的確字字合法，按照威尼斯的法律，夏洛克有權在商人胸口附近割下一磅肉。不過夏洛克，在動刀之前，你必須慈悲。"}, {"id": "L10", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "shylock", "dir": "冷哼逼問", "text": "憑什麼說我「必須」？", "tts_text": "憑什麼說我必須？"}, {"id": "S05", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "slide", "scene": "mercy_card", "role": "sfx", "dir": "投影莎士比亞經典名言《慈悲頌》金句卡", "text": "投影金句卡：莎士比亞《慈悲頌》"}, {"id": "L11", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "mercy_card", "role": "portia", "dir": "聲音清越而莊重，面向全場", "text": "慈悲不是出於勉強，它像甘霖一樣從天上降下塵世；它既祝福領受的人，也祝福施予的人。我們每天都祈求上天慈悲，這禱告就教導我們，也該用慈悲待人。", "tts_text": "慈悲不是出於勉強，它像甘霖一樣從天上降下塵世；它既祝福領受的人，也祝福施予的人。我們每天都祈求上天慈悲，這禱告就教導我們，也該用慈悲待人。"}, {"id": "L12", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "shylock", "dir": "揮手打斷，磨亮小刀", "text": "少說廢話！我負一切責任，我只要法律！給我我那張契約上的懲罰！", "tts_text": "少說廢話！我負一切責任，我只要法律！給我我那張契約上的懲罰！"}, {"id": "L13", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "bassanio", "dir": "焦急靠向安東尼奧（共用身旁③藍麥），向鮑西婭求情", "text": "博士，求您通融一下法律，別讓這惡魔得逞！", "tts_text": "博士，求您通融一下法律，別讓這惡魔得逞！"}, {"id": "L14", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "portia", "dir": "嚴肅搖頭", "text": "不行！威尼斯的法律絕不能因私心而扭曲，否則會開惡劣先例。契約有效，法庭判你勝訴！", "tts_text": "不行！威尼斯的法律絕不能因私心而扭曲，否則會開惡劣先例。契約有效，法庭判你勝訴！"}, {"id": "L15", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "shylock", "dir": "大喜過望，拍手狂笑，逼近中央", "text": "哦，賢明的青年法官！簡直是但以理再世！來吧，安東尼奧，敞開胸膛！天平我早帶好了！", "tts_text": "哦，賢明的青年法官！簡直是但以理再世！來吧，安東尼奧，敞開胸膛！天平我早帶好了！"}, {"id": "L16", "act": "scene2", "act_label": "第二場：白衣博士・慈悲名言", "kind": "line", "scene": "scene2", "role": "antonio", "dir": "閉目坦然，拍拍巴薩尼奧肩膀", "text": "永別了，巴薩尼奧！別為我難過，只求你記住你這位甘願為你付代價的朋友！", "tts_text": "永別了，巴薩尼奧！別為我難過，只求你記住你這位甘願為你付代價的朋友！"}, {"id": "S06", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "slide", "scene": "scene3", "role": "sfx", "dir": "【高潮反轉】燈光驟亮，鮑西婭抬手喝止夏洛克", "text": "第三場：一字逆轉・不能流一滴血"}, {"id": "L17", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "portia", "dir": "忽然抬手喝止，字字鏗鏘", "text": "慢著！還有一句話！這張契約只准你割下一磅肉，卻沒有給你一滴血！白紙黑字寫得明明白白：一磅肉！", "tts_text": "慢著！還有一句話！這張契約只准你割下一磅肉，卻沒有給你一滴血！白紙黑字寫得明明白白：一磅肉！"}, {"id": "L18", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "shylock", "dir": "舉刀僵在半空，臉色驟變", "text": "什、什麼？！", "tts_text": "什，什麼？！"}, {"id": "L19", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "portia", "dir": "步步緊逼，條理分明", "text": "你可以動手割肉。可只要流出一滴基督徒的血，按照威尼斯法律，你的全部土地和財產立刻充公！", "tts_text": "你可以動手割肉。可只要流出一滴基督徒的血，按照威尼斯法律，你的全部土地和財產立刻充公！"}, {"id": "L20", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "crowd", "dir": "全場圍觀市民齊聲驚呼喝彩＋掌聲", "text": "好啊！妙極了！真乃神斷！", "tts_text": "好啊！妙極了！真乃神斷！"}, {"id": "L21", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "shylock", "dir": "慌亂收刀，連忙改口", "text": "慢著！那我不要肉了！把那三倍還款給我，放他走吧！", "tts_text": "慢著！那我不要肉了！把那三倍還款給我，放他走吧！"}, {"id": "L22", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "portia", "dir": "冷靜喝止", "text": "且慢！你剛才當庭拒絕了賠款，只要嚴格依法！那就只能拿你的一磅肉——而且不許重一絲、不許輕一毫，哪怕差了一根頭髮絲的重量，你就要償命！", "tts_text": "且慢！你剛才當庭拒絕了賠款，只要嚴格依法！那就只能拿你的一磅肉，而且不許重一絲、不許輕一毫，哪怕差了一根頭髮絲的重量，你就要償命！"}, {"id": "L23", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "shylock", "dir": "徹底洩氣，雙手發抖", "text": "那……那把我的三千本金還我就行，我這就走！", "tts_text": "那，那把我的三千本金還我就行，我這就走！"}, {"id": "L24", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "portia", "dir": "莊嚴宣告", "text": "不行！你剛才已在公堂拒絕過本金。更何況，法律明文規定：凡蓄意謀害本城公民性命者，財產充公，性命由公爵發落。跪下向公爵求饒吧！", "tts_text": "不行！你剛才已在公堂拒絕過本金。更何況，法律明文規定：凡蓄意謀害本城公民性命者，財產充公，性命由公爵發落。跪下向公爵求饒吧！"}, {"id": "L25", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "duke", "dir": "從中央審判椅起身，目光威嚴而寬厚", "text": "夏洛克，現在讓你看看我們跟你的不同——在你開口求饒之前，我先赦免你的死罪！至於財產，留一半給你安身，另一半交給安東尼奧處置。", "tts_text": "夏洛克，現在讓你看看我們跟你的不同，在你開口求饒之前，我先赦免你的死罪！至於財產，留一半給你安身，另一半交給安東尼奧處置。"}, {"id": "L26", "act": "scene3", "act_label": "第三場：一字逆轉・不能流一滴血", "kind": "line", "scene": "scene3", "role": "antonio", "dir": "上前一步，溫和堅定", "text": "殿下，我分文不取，只願以仁慈待人，讓這場官司止於恩典，不再延續仇恨。", "tts_text": "殿下，我分文不取，只願以仁慈待人，讓這場官司止於恩典，不再延續仇恨。"}, {"id": "S07", "act": "finale", "act_label": "經典謝幕", "kind": "bgm", "scene": "finale", "role": "sfx", "audio": "audio/sfx/venice_finale_bgm.mp3", "dir": "切換威尼斯運河夕陽背景，響起巴洛克凱旋古典終曲，全體並排鞠躬謝幕", "text": "經典謝幕：巴洛克凱旋終曲"}, {"id": "L27", "act": "finale", "act_label": "經典謝幕", "kind": "line", "scene": "finale", "role": "crowd", "dir": "全體演員一字排開齊聲謝幕、微笑鞠躬", "text": "公義不可偏廢，慈悲更勝審判！感謝各位欣賞《威尼斯商人・法庭交鋒》！", "tts_text": "公義不可偏廢，慈悲更勝審判！感謝各位欣賞威尼斯商人，法庭交鋒！"}], "cartoon_preview": {"video": "video/威尼斯商人_動畫排練預覽.mp4", "timestamps": {"S01": {"start": 0.0, "end": 3.4, "dur": 3.4}, "S02": {"start": 3.4, "end": 7.0, "dur": 3.6}, "S03": {"start": 7.0, "end": 10.0, "dur": 3.0}, "L01": {"start": 10.0, "end": 24.513, "dur": 14.513}, "L02": {"start": 24.513, "end": 32.083, "dur": 7.57}, "L03": {"start": 32.083, "end": 38.67, "dur": 6.587}, "L04": {"start": 38.67, "end": 45.365, "dur": 6.695}, "L05": {"start": 45.365, "end": 52.032, "dur": 6.667}, "L06": {"start": 52.032, "end": 58.136, "dur": 6.104}, "L07": {"start": 58.136, "end": 67.268, "dur": 9.132}, "S04": {"start": 67.268, "end": 70.068, "dur": 2.8}, "L08": {"start": 70.068, "end": 77.69, "dur": 7.622}, "L09": {"start": 77.69, "end": 89.595, "dur": 11.905}, "L10": {"start": 89.595, "end": 91.1, "dur": 1.505}, "S05": {"start": 91.1, "end": 93.7, "dur": 2.6}, "L11": {"start": 93.7, "end": 108.322, "dur": 14.622}, "L12": {"start": 108.322, "end": 114.422, "dur": 6.1}, "L13": {"start": 114.422, "end": 118.147, "dur": 3.725}, "L14": {"start": 118.147, "end": 127.575, "dur": 9.428}, "L15": {"start": 127.575, "end": 136.35, "dur": 8.775}, "L16": {"start": 136.35, "end": 143.792, "dur": 7.442}, "S06": {"start": 143.792, "end": 146.192, "dur": 2.4}, "L17": {"start": 146.192, "end": 156.47, "dur": 10.278}, "L18": {"start": 156.47, "end": 157.86, "dur": 1.39}, "L19": {"start": 157.86, "end": 166.562, "dur": 8.702}, "L20": {"start": 166.562, "end": 171.338, "dur": 4.776}, "L21": {"start": 171.338, "end": 176.469, "dur": 5.131}, "L22": {"start": 176.469, "end": 190.353, "dur": 13.884}, "L23": {"start": 190.353, "end": 193.821, "dur": 3.468}, "L24": {"start": 193.821, "end": 208.149, "dur": 14.328}, "L25": {"start": 208.149, "end": 220.996, "dur": 12.847}, "L26": {"start": 220.996, "end": 228.756, "dur": 7.76}, "S07": {"start": 228.756, "end": 231.356, "dur": 2.6}, "L27": {"start": 231.356, "end": 240.555, "dur": 9.199}}}};
+const ASSET_VER = "1219-222229";
+
+function bustUrl(u) {
+  if (!u || typeof u !== "string") return u;
+  if (/^(blob:|data:|https?:)/i.test(u)) return u;
+  const sep = u.includes("?") ? "&" : "?";
+  return `${u}${sep}v=${ASSET_VER}`;
+}
+function forceReloadLatest() {
+  const url = new URL(location.href);
+  url.searchParams.set("refresh", String(Date.now()));
+  location.replace(url.toString());
+}
+
+const CARTOON_CFG = (MANIFEST.cartoon_preview && MANIFEST.cartoon_preview.video) ? MANIFEST.cartoon_preview : null;
+const HAS_CARTOON = !!CARTOON_CFG;
+const DISPLAY_MODES = ["pptx_only", "video_only", "pptx_pip_video", "video_pip_pptx"];
+const DISPLAY_LABELS = {
+  pptx_only: "📄 僅投影片",
+  video_only: "🎥 僅動畫",
+  pptx_pip_video: "🖼️ 投影片+畫中畫",
+  video_pip_pptx: "🎬 動畫+畫中畫",
+};
+
+const STAGE_ROLES = MANIFEST.roles.filter(r => r.category === "stage");
+const VO_ROLES = MANIFEST.roles.filter(r => r.category === "vo");
+const ROLE_MAP = {};
+MANIFEST.roles.forEach(r => ROLE_MAP[r.id] = r);
+ROLE_MAP["all"] = ROLE_MAP["all"] || { id: "all", name: "全體演員齊聲", color: "#b91c1c" };
+ROLE_MAP["sfx"] = { id: "sfx", name: "舞台轉場／音效", color: "#92400e" };
+
+const STORAGE_KEY = "stage_rehearsal_" + encodeURIComponent(MANIFEST.title || "default");
+
+let state = {
+  mode: "rehearsal",
+  aiEnabled: {},
+  selectedVoiceSet: {}, // roleId -> voiceSetId (e.g. 'ai' | 'zhang' | 'browser_rec')
+  actorNames: {},
+  actorAvatars: {},
+  maskMode: "show",
+  autoNext: true,
+  autoSlide: false,
+  liveSubtitles: false,
+  rate: 1.0,
+  consoleHidden: false,
+  displayMode: "pptx_only",
+};
+
+// Runtime human audio sets: setId -> { label: string, files: { stepId: { url, filename, blob } } }
+const runtimeVoiceSets = {};
+
+function getVoiceSetsForRole(roleId) {
+  const roleObj = ROLE_MAP[roleId] || {};
+  const sets = [];
+  const seen = new Set();
+  // Always ensure AI default exists if any step for this role has audio
+  const baseSets = (roleObj.voice_sets && roleObj.voice_sets.length)
+    ? roleObj.voice_sets
+    : [{ id: "ai", label: "🤖 AI 默認語音" }];
+  baseSets.forEach(s => {
+    if (!seen.has(s.id)) { sets.push(s); seen.add(s.id); }
+  });
+  // Include any runtime-imported/recorded voice sets that contain at least one step for this role
+  Object.entries(runtimeVoiceSets).forEach(([setId, pack]) => {
+    const hasForRole = MANIFEST.timeline.some(st => st.role === roleId && pack.files[st.id]);
+    if (hasForRole && !seen.has(setId)) {
+      sets.push({ id: setId, label: pack.label });
+      seen.add(setId);
+    }
+  });
+  return sets;
+}
+
+function initDefaultRoles() {
+  STAGE_ROLES.forEach((r, idx) => {
+    state.aiEnabled[r.id] = (idx !== 0); // default: rehearse first stage role
+    state.actorNames[r.id] = "";
+    const sets = getVoiceSetsForRole(r.id);
+    // Default to first non-AI human voice set if present, else 'ai'
+    const firstHuman = sets.find(s => s.id !== "ai");
+    state.selectedVoiceSet[r.id] = firstHuman ? firstHuman.id : "ai";
+  });
+  VO_ROLES.forEach(r => {
+    state.aiEnabled[r.id] = true;
+    const sets = getVoiceSetsForRole(r.id);
+    const firstHuman = sets.find(s => s.id !== "ai");
+    state.selectedVoiceSet[r.id] = firstHuman ? firstHuman.id : "ai";
+  });
+}
+
+function loadSettings() {
+  initDefaultRoles();
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (saved) {
+      state.mode = saved.mode || state.mode;
+      state.aiEnabled = Object.assign({}, state.aiEnabled, saved.aiEnabled || {});
+      state.selectedVoiceSet = Object.assign({}, state.selectedVoiceSet, saved.selectedVoiceSet || {});
+      state.actorNames = Object.assign({}, state.actorNames, saved.actorNames || {});
+      state.actorAvatars = saved.actorAvatars || {};
+      if (saved.maskMode) state.maskMode = saved.maskMode;
+      if (typeof saved.autoNext === "boolean") state.autoNext = saved.autoNext;
+      if (typeof saved.autoSlide === "boolean") state.autoSlide = saved.autoSlide;
+      if (typeof saved.liveSubtitles === "boolean") state.liveSubtitles = saved.liveSubtitles;
+      if (saved.rate) state.rate = saved.rate;
+      if (typeof saved.consoleHidden === "boolean") state.consoleHidden = saved.consoleHidden;
+      if (saved.displayMode && DISPLAY_MODES.includes(saved.displayMode)) state.displayMode = saved.displayMode;
+    }
+  } catch (e) {}
+}
+
+function saveSettings() {
+  const sm = document.getElementById("selMaskMode");
+  if (sm) state.maskMode = sm.value || "show";
+  state.autoNext = document.getElementById("chkAutoNext").checked;
+  const cas = document.getElementById("chkAutoSlide");
+  if (cas) state.autoSlide = cas.checked;
+  const cls = document.getElementById("chkLiveSub");
+  if (cls) state.liveSubtitles = cls.checked;
+  state.rate = parseFloat(document.getElementById("selRate").value) || 1.0;
+  const ch = document.getElementById("chkHideConsole");
+  if (ch) state.consoleHidden = ch.checked;
+  const dm = document.getElementById("selDisplayMode");
+  if (dm && HAS_CARTOON) state.displayMode = dm.value || "pptx_only";
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function updateAutoSlideUI() {
+  const cas = document.getElementById("chkAutoSlide");
+  if (cas) cas.checked = !!state.autoSlide;
+  const btn = document.getElementById("btnAutoSlide");
+  if (btn) {
+    btn.textContent = state.autoSlide ? "⏭ 幕間自動：開" : "⏭ 幕間自動：關";
+    btn.style.borderColor = state.autoSlide ? "rgba(240, 199, 110, 0.9)" : "";
+    btn.style.background = state.autoSlide ? "rgba(180, 83, 9, 0.55)" : "";
+  }
+}
+
+function scheduleAutoSlideIfEligible(step, sceneObj) {
+  if (!state.autoSlide) return false;
+  if (!step || step.kind !== "slide") return false;
+  if (curIdx >= activeSteps.length - 1) return false;
+  const ts = (HAS_CARTOON && state.displayMode !== "pptx_only" && CARTOON_CFG.timestamps) ? CARTOON_CFG.timestamps[step.id] : null;
+  let dwellMs = 2000;
+  if (ts && ts.dur) {
+    dwellMs = Math.max(1200, Math.round(ts.dur * 1000));
+  } else if (sceneObj && (sceneObj.layout === "cover" || sceneObj.layout === "cast" || sceneObj.layout === "card" || sceneObj.layout === "finale")) {
+    dwellMs = 3000;
+  }
+  const aiFlag = document.getElementById("tpAiFlag");
+  if (aiFlag) {
+    aiFlag.textContent = `⏭ 幕間自動過渡（${(dwellMs / 1000).toFixed(1).replace(/\.0$/, "")}秒後下一幕）`;
+    aiFlag.style.display = "inline-block";
+  }
+  autoAdvanceTimer = setTimeout(() => nextStep(), dwellMs);
+  return true;
+}
+
+function setAutoSlide(v) {
+  state.autoSlide = !!v;
+  updateAutoSlideUI();
+  saveSettings();
+  if (document.getElementById("stageView").style.display === "block" && activeSteps[curIdx]) {
+    const step = activeSteps[curIdx];
+    const sceneObj = MANIFEST.scenes[step.scene] || {};
+    if (step.kind === "slide") {
+      clearTimeout(autoAdvanceTimer);
+      if (state.autoSlide) {
+        syncCartoonVideo(step, true);
+        scheduleAutoSlideIfEligible(step, sceneObj);
+      } else {
+        pauseCartoonVideo();
+        renderTeleprompter(step);
+      }
+    }
+  }
+}
+
+function toggleAutoSlide() { setAutoSlide(!state.autoSlide); }
+
+function updateLiveSubUI() {
+  const cls = document.getElementById("chkLiveSub");
+  if (cls) cls.checked = !!state.liveSubtitles;
+  const btn = document.getElementById("btnLiveSub");
+  if (btn) {
+    btn.style.display = (state.mode === "live") ? "inline-block" : "none";
+    btn.textContent = state.liveSubtitles ? "📺 字幕：開" : "📺 字幕：關";
+    btn.style.borderColor = state.liveSubtitles ? "rgba(240, 199, 110, 0.9)" : "";
+    btn.style.background = state.liveSubtitles ? "rgba(180, 83, 9, 0.55)" : "";
+  }
+}
+
+function syncStageSafeZones() {
+  const sv = document.getElementById("stageView");
+  if (!sv || sv.style.display !== "block") return;
+  const hdr = document.getElementById("stageHeader");
+  let topSafe = 12;
+  if (hdr && hdr.style.display !== "none" && hdr.offsetHeight > 0) {
+    topSafe = Math.ceil(hdr.offsetTop + hdr.offsetHeight + 8);
+  }
+  let botSafe = 0;
+  const tp = document.getElementById("teleprompter");
+  const sub = document.getElementById("liveSubtitleBar");
+  const tpVisible = tp && getComputedStyle(tp).display !== "none" && tp.offsetHeight > 0;
+  const subVisible = sub && getComputedStyle(sub).display !== "none" && sub.offsetHeight > 0;
+  if (tpVisible) {
+    const tpBot = parseFloat(getComputedStyle(tp).bottom) || 12;
+    botSafe = Math.max(botSafe, Math.ceil(tp.offsetHeight + tpBot + 10));
+  }
+  if (subVisible) {
+    const subBot = parseFloat(getComputedStyle(sub).bottom) || 18;
+    botSafe = Math.max(botSafe, Math.ceil(sub.offsetHeight + subBot + 10));
+  }
+  document.body.classList.toggle("has-bottom-dock", botSafe > 0);
+  sv.style.setProperty("--stage-top-safe", topSafe + "px");
+  sv.style.setProperty("--stage-bot-safe", botSafe + "px");
+}
+
+function renderLiveSubtitle(step) {
+  const bar = document.getElementById("liveSubtitleBar");
+  if (!bar) return;
+  const sc = step ? (MANIFEST.scenes[step.scene] || {}) : {};
+  const isSpoken = step && (step.kind === "line" || step.kind === "vo" || step.kind === "chat_msg");
+  const cartoonHasBuiltInSub = HAS_CARTOON && (state.displayMode === "video_only" || state.displayMode === "video_pip_pptx");
+  const suppressByScene = sc.layout === "finale" || sc.layout === "cover" || !!(step && step.noLiveSub);
+  if (state.mode !== "live" || !state.liveSubtitles || !isSpoken || (step && step.video) || cartoonHasBuiltInSub || suppressByScene) {
+    bar.style.display = "none";
+    bar.classList.remove("is-long");
+    document.body.classList.remove("showing-live-sub");
+    requestAnimationFrame(syncStageSafeZones);
+    return;
+  }
+  const r = ROLE_MAP[step.role] || ROLE_MAP["sfx"];
+  const rEl = document.getElementById("liveSubRole");
+  const tEl = document.getElementById("liveSubText");
+  const txt = step.text || "";
+  rEl.textContent = r.name || "";
+  rEl.style.background = r.color || "#92400e";
+  tEl.textContent = txt;
+  bar.classList.toggle("is-long", txt.length > 48);
+  bar.style.display = "block";
+  document.body.classList.add("showing-live-sub");
+  requestAnimationFrame(syncStageSafeZones);
+}
+
+function setLiveSubtitles(v) {
+  state.liveSubtitles = !!v;
+  updateLiveSubUI();
+  saveSettings();
+  if (document.getElementById("stageView").style.display === "block" && state.mode === "live") {
+    const curStep = activeSteps[curIdx];
+    const curId = curStep ? curStep.id : null;
+    const curTlIdx = curId ? MANIFEST.timeline.findIndex(s => s.id === curId) : 0;
+    activeSteps = buildActiveSteps();
+    let newIdx = curId ? activeSteps.findIndex(s => s.id === curId) : 0;
+    if (newIdx < 0) {
+      // Find nearest active step at or before current timeline position
+      newIdx = 0;
+      for (let i = 0; i < activeSteps.length; i++) {
+        const tlPos = MANIFEST.timeline.findIndex(s => s.id === activeSteps[i].id);
+        if (tlPos <= curTlIdx) newIdx = i;
+      }
+    }
+    curIdx = newIdx;
+    renderLiveSubtitle(activeSteps[curIdx]);
+  }
+}
+
+function toggleLiveSubtitles() { setLiveSubtitles(!state.liveSubtitles); }
+
+function applyConsoleVisibility() {
+  document.body.classList.toggle("console-hidden", !!state.consoleHidden);
+  const ch = document.getElementById("chkHideConsole");
+  if (ch) ch.checked = !!state.consoleHidden;
+  requestAnimationFrame(syncStageSafeZones);
+}
+function setConsoleHidden(v) {
+  state.consoleHidden = !!v;
+  applyConsoleVisibility();
+  saveSettings();
+}
+function toggleConsoleHidden() { setConsoleHidden(!state.consoleHidden); }
+
+let cartoonBound = false;
+function initCartoonVideoIfNeeded() {
+  if (!HAS_CARTOON || cartoonBound) return;
+  const cv = document.getElementById("cartoonVideo");
+  if (!cv) return;
+  cv.src = bustUrl(CARTOON_CFG.video);
+  cartoonBound = true;
+}
+function applyDisplayModeClass() {
+  const sv = document.getElementById("stageView");
+  if (!sv) return;
+  sv.classList.remove("mode-pptx-only", "mode-video-only", "mode-pptx-pip-video", "mode-video-pip-pptx");
+  const m = HAS_CARTOON ? (state.displayMode || "pptx_only") : "pptx_only";
+  sv.classList.add("mode-" + m.replace(/_/g, "-"));
+  const btn = document.getElementById("btnPipMode");
+  if (btn) {
+    btn.style.display = HAS_CARTOON ? "inline-block" : "none";
+    btn.textContent = DISPLAY_LABELS[m] || "📄 僅投影片";
+  }
+  const sel = document.getElementById("selDisplayMode");
+  if (sel) sel.value = m;
+}
+function setDisplayMode(m) {
+  if (!HAS_CARTOON || !DISPLAY_MODES.includes(m)) return;
+  state.displayMode = m;
+  applyDisplayModeClass();
+  saveSettings();
+  if (document.getElementById("stageView").style.display === "block" && activeSteps[curIdx]) {
+    renderLiveSubtitle(activeSteps[curIdx]);
+    syncCartoonVideo(activeSteps[curIdx], lastCartoonShouldPlay);
+    requestAnimationFrame(syncStageSafeZones);
+  }
+}
+function cycleDisplayMode() {
+  if (!HAS_CARTOON) return;
+  const idx = DISPLAY_MODES.indexOf(state.displayMode || "pptx_only");
+  setDisplayMode(DISPLAY_MODES[(idx + 1) % DISPLAY_MODES.length]);
+}
+function swapPipMain() {
+  if (state.displayMode === "pptx_pip_video") setDisplayMode("video_pip_pptx");
+  else if (state.displayMode === "video_pip_pptx") setDisplayMode("pptx_pip_video");
+}
+
+let cartoonEndTimer = null;
+let lastCartoonShouldPlay = false;
+function pauseCartoonVideo() {
+  clearTimeout(cartoonEndTimer);
+  const cv = document.getElementById("cartoonVideo");
+  if (cv) { try { cv.pause(); } catch (e) {} }
+}
+function syncCartoonVideo(step, shouldPlay) {
+  lastCartoonShouldPlay = !!shouldPlay;
+  clearTimeout(cartoonEndTimer);
+  if (!HAS_CARTOON) return;
+  const cv = document.getElementById("cartoonVideo");
+  if (!cv) return;
+  if (state.displayMode === "pptx_only" || (step && step.video)) {
+    try { cv.pause(); } catch (e) {}
+    return;
+  }
+  initCartoonVideoIfNeeded();
+  const ts = CARTOON_CFG.timestamps && step ? CARTOON_CFG.timestamps[step.id] : null;
+  if (!ts) { try { cv.pause(); } catch (e) {} return; }
+  const seekToStart = () => {
+    try { cv.currentTime = ts.start; } catch (e) {}
+    cv.playbackRate = (step.kind === "bgm" || step.kind === "alert") ? 1.0 : (state.rate || 1.0);
+    if (shouldPlay) {
+      cv.play().catch(() => {});
+      const ms = Math.max(250, ((ts.end - ts.start) / cv.playbackRate) * 1000);
+      cartoonEndTimer = setTimeout(() => { try { cv.pause(); } catch (e) {} }, ms);
+    } else {
+      try { cv.pause(); } catch (e) {}
+    }
+  };
+  if (cv.readyState >= 1) seekToStart();
+  else { cv.addEventListener("loadedmetadata", seekToStart, { once: true }); cv.load(); }
+}
+
+function renderDownloadsPanel() {
+  const sec = document.getElementById("downloadSection");
+  const grid = document.getElementById("downloadGrid");
+  if (!sec || !grid) return;
+  const list = MANIFEST.downloads || [];
+  if (!list.length) { sec.style.display = "none"; return; }
+  sec.style.display = "block";
+  grid.innerHTML = list.map(d => {
+    const isExt = /^https?:/i.test(d.href || "");
+    const href = isExt ? d.href : bustUrl(encodeURI(d.href || ""));
+    const dlAttr = d.download ? ` download="${(d.href || "").split("/").pop()}"` : "";
+    const extraCls = isExt ? " dl-repo" : "";
+    return `<a class="dl-card${extraCls}" href="${href}" target="_blank" rel="noopener"${dlAttr}><span class="dl-ico">${d.icon || "📄"}</span><span class="dl-meta"><span class="dl-title">${d.title || ""}</span><span class="dl-sub">${d.sub || ""}</span></span></a>`;
+  }).join("");
+}
+
+function resetDefaults() {
+  localStorage.removeItem(STORAGE_KEY);
+  location.reload();
+}
+
+/* =====================================================================
+ * SETUP UI & MEDIA UPLOADERS
+ * ===================================================================== */
+let activePhotoRole = null;
+
+function populateStartActs() {
+  const sel = document.getElementById("selStartAct");
+  sel.innerHTML = `<option value="0">從頭開始</option>`;
+  const seen = new Set();
+  MANIFEST.timeline.forEach(step => {
+    if (step.act && !seen.has(step.act) && step.act !== "cover" && step.act !== "cast") {
+      seen.add(step.act);
+      const opt = document.createElement("option");
+      opt.value = step.act;
+      opt.textContent = step.act_label || step.act;
+      sel.appendChild(opt);
+    }
+  });
+}
+
+function renderSetupUI() {
+  document.getElementById("heroTitle").textContent = `🎭《${MANIFEST.title}》互動排練與演出控制台`;
+  document.getElementById("modeRehearsalBtn").classList.toggle("active", state.mode === "rehearsal");
+  document.getElementById("modeLiveBtn").classList.toggle("active", state.mode === "live");
+  document.getElementById("autoNextWrap").style.display = state.mode === "rehearsal" ? "flex" : "none";
+  document.getElementById("maskModeWrap").style.display = state.mode === "rehearsal" ? "flex" : "none";
+  const lsw = document.getElementById("liveSubWrap");
+  if (lsw) lsw.style.display = state.mode === "live" ? "flex" : "none";
+  document.getElementById("selMaskMode").value = state.maskMode || "show";
+  document.getElementById("chkAutoNext").checked = state.autoNext;
+  updateAutoSlideUI();
+  updateLiveSubUI();
+  document.getElementById("selRate").value = String(state.rate);
+  const ch = document.getElementById("chkHideConsole");
+  if (ch) ch.checked = !!state.consoleHidden;
+  const dmw = document.getElementById("displayModeWrap");
+  if (dmw) dmw.style.display = HAS_CARTOON ? "flex" : "none";
+  const dms = document.getElementById("selDisplayMode");
+  if (dms && HAS_CARTOON) dms.value = state.displayMode || "pptx_only";
+  renderDownloadsPanel();
+
+  function buildVoiceDropdown(roleId) {
+    const sets = getVoiceSetsForRole(roleId);
+    if (sets.length <= 1) return "";
+    const cur = state.selectedVoiceSet[roleId] || sets[0].id;
+    const opts = sets.map(s => `<option value="${s.id}" ${s.id === cur ? "selected" : ""}>${s.label}</option>`).join("");
+    return `<select class="voice-set-select" onclick="event.stopPropagation()" onchange="updateVoiceSet('${roleId}', this.value)">${opts}</select>`;
+  }
+
+  const sg = document.getElementById("stageRoleGrid");
+  sg.innerHTML = "";
+  STAGE_ROLES.forEach(r => {
+    const isAi = !!state.aiEnabled[r.id];
+    const div = document.createElement("div");
+    div.className = "role-toggle " + (isAi ? "is-ai" : "is-human");
+    div.onclick = (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "BUTTON" || e.target.tagName === "SELECT") return;
+      state.aiEnabled[r.id] = !state.aiEnabled[r.id];
+      saveSettings(); renderSetupUI();
+    };
+    const av = state.actorAvatars[r.id] || r.avatar || "";
+    const avHtml = av
+      ? `<img class="role-avatar-mini" src="${av}" alt="${r.name}">`
+      : `<div class="role-avatar-mini" style="background:${r.color || '#444'};">${r.name.slice(0,1)}</div>`;
+    const statusText = isAi ? "🔊 播放對戲錄音" : (state.mode === "rehearsal" ? "🎤 我要排練（靜音）" : "🎭 真人演出（靜音）");
+    div.innerHTML = `
+      ${avHtml}
+      <div class="role-name">${r.name}</div>
+      <div class="role-status-pill">${statusText}</div>
+      ${buildVoiceDropdown(r.id)}
+      <div class="actor-edit-row">
+        <input class="actor-name-input" placeholder="填寫演員姓名" value="${(state.actorNames[r.id] || "").replace(/"/g, '&quot;')}"
+               oninput="updateActorName('${r.id}', this.value)">
+        <button class="photo-btn" onclick="triggerPhotoUpload('${r.id}')">換照</button>
+      </div>
+    `;
+    sg.appendChild(div);
+  });
+
+  const voSec = document.getElementById("voSection");
+  if (!VO_ROLES.length) {
+    voSec.style.display = "none";
+  } else {
+    voSec.style.display = "block";
+    const vg = document.getElementById("voRoleGrid");
+    vg.innerHTML = "";
+    VO_ROLES.forEach(r => {
+      const isAi = !!state.aiEnabled[r.id];
+      const div = document.createElement("div");
+      div.className = "role-toggle " + (isAi ? "is-ai" : "is-human");
+      div.onclick = (e) => {
+        if (e.target.tagName === "SELECT") return;
+        state.aiEnabled[r.id] = !state.aiEnabled[r.id];
+        saveSettings(); renderSetupUI();
+      };
+      div.innerHTML = `
+        <div class="role-avatar-mini">${r.icon || "🎙"}</div>
+        <div class="role-name">${r.name}</div>
+        <div class="role-status-pill">${isAi ? "🔊 播放錄音" : "🎤 真人現場配音"}</div>
+        ${buildVoiceDropdown(r.id)}
+      `;
+      vg.appendChild(div);
+    });
+  }
+
+  const runtimeSetCount = Object.keys(runtimeVoiceSets).length;
+  const manifestVoiceSetsCount = MANIFEST.roles.reduce((acc, r) => acc + Math.max(0, (r.voice_sets || []).filter(s => s.id !== "ai").length), 0);
+  document.getElementById("btnClearHumanAudio").style.display = runtimeSetCount ? "inline-block" : "none";
+  if (runtimeSetCount || manifestVoiceSetsCount) {
+    document.getElementById("humanAudioStatus").textContent =
+      `✅ 已載入多套真人聲音（專案內建 ${manifestVoiceSetsCount} 套，本次匯入／錄製 ${runtimeSetCount} 套）：當角色有多套聲音時，直接在角色卡片下拉選單挑選即可！`;
+  }
+}
+
+function selectMode(mode) {
+  state.mode = mode;
+  if (mode === "live") {
+    STAGE_ROLES.forEach(r => state.aiEnabled[r.id] = false);
+    VO_ROLES.forEach(r => state.aiEnabled[r.id] = true);
+    state.autoSlide = false;
+  } else {
+    if (!STAGE_ROLES.some(r => state.aiEnabled[r.id])) {
+      STAGE_ROLES.forEach((r, i) => state.aiEnabled[r.id] = (i !== 0));
+    }
+    VO_ROLES.forEach(r => state.aiEnabled[r.id] = true);
+  }
+  saveSettings(); renderSetupUI();
+}
+function setAllStageAI() {
+  STAGE_ROLES.forEach(r => state.aiEnabled[r.id] = true);
+  VO_ROLES.forEach(r => state.aiEnabled[r.id] = true);
+  state.autoNext = true;
+  state.autoSlide = true;
+  saveSettings(); renderSetupUI();
+}
+function setAllStageHuman() { STAGE_ROLES.forEach(r => state.aiEnabled[r.id] = false); saveSettings(); renderSetupUI(); }
+function setAllVO(v) { VO_ROLES.forEach(r => state.aiEnabled[r.id] = v); saveSettings(); renderSetupUI(); }
+function updateActorName(id, val) { state.actorNames[id] = val; saveSettings(); }
+function updateVoiceSet(roleId, setId) { state.selectedVoiceSet[roleId] = setId; saveSettings(); }
+function triggerPhotoUpload(roleId) {
+  activePhotoRole = roleId;
+  const up = document.getElementById("photoUploader");
+  up.value = ""; up.click();
+}
+
+document.getElementById("photoUploader").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file || !activePhotoRole) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const c = document.createElement("canvas"); c.width = 260; c.height = 260;
+      const ctx = c.getContext("2d");
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s)/2, (img.height - s)/2, s, s, 0, 0, 260, 260);
+      state.actorAvatars[activePhotoRole] = c.toDataURL("image/jpeg", 0.85);
+      saveSettings(); renderSetupUI();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+document.getElementById("batchAudioUploader").addEventListener("change", (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const labelInput = prompt("請為這套真人錄音命名（例如：張弟兄、姊妹版）：", "真人錄音") || "真人錄音";
+  const setId = "import_" + Date.now();
+  const pack = { label: `🎙 ${labelInput}`, files: {} };
+  const stepMap = {};
+  MANIFEST.timeline.forEach(s => stepMap[s.id] = s);
+  let matched = 0;
+  const touchedRoles = new Set();
+  files.forEach(f => {
+    const stem = f.name.replace(/\.[^.]+$/, "");
+    if (stepMap[stem]) {
+      pack.files[stem] = { url: URL.createObjectURL(f), filename: f.name, blob: f };
+      touchedRoles.add(stepMap[stem].role);
+      matched++;
+    }
+  });
+  if (matched > 0) {
+    runtimeVoiceSets[setId] = pack;
+    touchedRoles.forEach(rid => { state.selectedVoiceSet[rid] = setId; });
+    saveSettings();
+    renderSetupUI();
+  }
+  alert(`已成功配對 ${matched} 句，並新增為聲線「${pack.label}」！（可在角色卡片的下拉選單中隨時切換 AI 或其他演員版本）`);
+});
+
+function clearRuntimeHumanAudio() {
+  Object.keys(runtimeVoiceSets).forEach(setId => {
+    Object.values(runtimeVoiceSets[setId].files).forEach(f => URL.revokeObjectURL(f.url));
+    delete runtimeVoiceSets[setId];
+  });
+  Object.keys(state.selectedVoiceSet).forEach(rid => {
+    if ((state.selectedVoiceSet[rid] || "").startsWith("import_") || state.selectedVoiceSet[rid] === "browser_rec") {
+      state.selectedVoiceSet[rid] = "ai";
+    }
+  });
+  saveSettings();
+  renderSetupUI();
+}
+
+/* =====================================================================
+ * BROWSER MICROPHONE RECORDING FOR REAL ACTOR OVERRIDES
+ * ===================================================================== */
+let mediaRecorder = null;
+let recChunks = [];
+let isRecording = false;
+
+async function toggleRecordLine() {
+  const step = activeSteps[curIdx];
+  if (!step) return;
+  const btn = document.getElementById("btnRecLine");
+  if (isRecording && mediaRecorder) {
+    mediaRecorder.stop();
+    isRecording = false;
+    btn.classList.remove("recording");
+    btn.textContent = "🎙 重錄本句";
+    return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    alert("此瀏覽器不支援直接錄音，請使用 Chrome/Safari 或直接用「📁 批次匯入真人錄音檔」。");
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = (ev) => { if (ev.data.size > 0) recChunks.push(ev.data); };
+    mediaRecorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      if (!runtimeVoiceSets["browser_rec"]) {
+        runtimeVoiceSets["browser_rec"] = { label: "🎙 現場麥克風錄音", files: {} };
+      }
+      const prev = runtimeVoiceSets["browser_rec"].files[step.id];
+      if (prev) URL.revokeObjectURL(prev.url);
+      runtimeVoiceSets["browser_rec"].files[step.id] = { url: URL.createObjectURL(blob), filename: `${step.id}.webm`, blob };
+      state.selectedVoiceSet[step.role] = "browser_rec";
+      saveSettings();
+      renderTeleprompter(step);
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    btn.classList.add("recording");
+    btn.textContent = "⏹ 停止錄音";
+  } catch (err) {
+    alert("無法開啟麥克風權限：" + err.message);
+  }
+}
+
+function downloadCurrentRecording() {
+  const step = activeSteps[curIdx];
+  const rec = step && runtimeVoiceSets["browser_rec"] && runtimeVoiceSets["browser_rec"].files[step.id];
+  if (!rec) return;
+  const a = document.createElement("a");
+  a.href = rec.url;
+  a.download = rec.filename || `${step.id}.webm`;
+  a.click();
+}
+
+/* =====================================================================
+ * PLAYBACK ENGINE
+ * ===================================================================== */
+let activeSteps = [];
+let curIdx = 0;
+let peekRevealed = false;
+let mainAudio = new Audio();
+let sfxAudio = new Audio();
+let bgmAudio = new Audio();
+let alertTimer = null;
+let animTimers = [];
+let autoAdvanceTimer = null;
+
+function stopStageVideo() {
+  const wrap = document.getElementById("stageVideoWrap");
+  const vid = document.getElementById("stageVideo");
+  const sv = document.getElementById("stageView");
+  if (vid) { try { vid.pause(); vid.currentTime = 0; vid.onended = null; } catch (e) {} }
+  if (wrap) wrap.style.display = "none";
+  if (sv) sv.classList.remove("has-mv-video");
+}
+
+function stopAllMedia() {
+  mainAudio.pause(); mainAudio.currentTime = 0; mainAudio.onended = null;
+  sfxAudio.pause(); sfxAudio.currentTime = 0; sfxAudio.onended = null;
+  stopStageVideo();
+  pauseCartoonVideo();
+  clearTimeout(autoAdvanceTimer);
+  clearInterval(alertTimer);
+  animTimers.forEach(t => clearTimeout(t));
+  animTimers = [];
+}
+function stopBgm() { bgmAudio.pause(); bgmAudio.currentTime = 0; bgmAudio.onended = null; }
+
+function getAudioSourceForStep(step) {
+  const chosenSet = state.selectedVoiceSet[step.role] || "ai";
+  // 1. Check runtime-imported / browser-recorded chosen voice set
+  if (runtimeVoiceSets[chosenSet] && runtimeVoiceSets[chosenSet].files[step.id]) {
+    return { src: runtimeVoiceSets[chosenSet].files[step.id].url, isHuman: true, setLabel: runtimeVoiceSets[chosenSet].label };
+  }
+  // 2. Check manifest multi-voice audio_sets for the chosen set
+  if (step.audio_sets && step.audio_sets[chosenSet]) {
+    const sets = getVoiceSetsForRole(step.role);
+    const meta = sets.find(s => s.id === chosenSet);
+    return { src: step.audio_sets[chosenSet], isHuman: chosenSet !== "ai", setLabel: meta ? meta.label : chosenSet };
+  }
+  // 3. Fallback to AI audio (if chosen human set only recorded partial lines)
+  if (step.audio_sets && step.audio_sets["ai"]) {
+    return { src: step.audio_sets["ai"], isHuman: false, setLabel: "🤖 AI 語音" };
+  }
+  if (step.audio) {
+    return { src: step.audio, isHuman: !!step.is_human_audio, setLabel: step.is_human_audio ? "🎙 真人錄音" : "🤖 AI 語音" };
+  }
+  return null;
+}
+
+function shouldPlayVoiceForStep(step) {
+  const srcObj = getAudioSourceForStep(step);
+  if (!srcObj) return false;
+  if (step.kind === "alert" || step.kind === "bgm") return true;
+  if (step.role === "all") return STAGE_ROLES.some(r => state.aiEnabled[r.id]);
+  return !!state.aiEnabled[step.role];
+}
+
+function buildActiveSteps() {
+  return MANIFEST.timeline.filter(item => {
+    if (state.mode === "live" && item.kind === "line") {
+      if (state.liveSubtitles) return true;
+      if (item.role === "all") return false;
+      return !!state.aiEnabled[item.role];
+    }
+    return true;
+  });
+}
+
+function unlockMobileAudio() {
+  // Unlock shared Audio elements inside the user's first tap so iOS Safari / WeChat allow auto-advancing lines
+  const silent = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+  [mainAudio, sfxAudio, bgmAudio].forEach(a => {
+    try {
+      a.src = silent;
+      const p = a.play();
+      if (p && p.then) p.then(() => { a.pause(); a.currentTime = 0; }).catch(() => {});
+    } catch (e) {}
+  });
+}
+
+function startShow(wantFullscreen) {
+  unlockMobileAudio();
+  saveSettings();
+  activeSteps = buildActiveSteps();
+  const startAct = document.getElementById("selStartAct").value;
+  curIdx = 0;
+  if (startAct !== "0") {
+    const found = activeSteps.findIndex(s => s.act === startAct);
+    if (found >= 0) curIdx = found;
+  }
+  document.body.classList.add("in-stage");
+  document.body.classList.toggle("rehearsal-mode", state.mode === "rehearsal");
+  document.body.classList.toggle("live-mode", state.mode === "live");
+  applyConsoleVisibility();
+  applyDisplayModeClass();
+  updateAutoSlideUI();
+  updateLiveSubUI();
+  if (HAS_CARTOON) initCartoonVideoIfNeeded();
+  document.getElementById("setupView").style.display = "none";
+  document.getElementById("stageView").style.display = "block";
+  stopBgm();
+  if (wantFullscreen && document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  }
+  renderStep(curIdx);
+}
+
+function exitToSetup() {
+  stopAllMedia(); stopBgm();
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  document.getElementById("stageView").style.display = "none";
+  document.getElementById("setupView").style.display = "block";
+  document.body.classList.remove("in-stage", "rehearsal-mode", "live-mode", "console-hidden", "has-practice-line", "showing-live-sub");
+  renderSetupUI();
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen && document.exitFullscreen().catch(() => {});
+  }
+}
+
+function renderStep(idx) {
+  stopAllMedia();
+  peekRevealed = false;
+  curIdx = Math.max(0, Math.min(idx, activeSteps.length - 1));
+  const step = activeSteps[curIdx];
+  const sceneObj = MANIFEST.scenes[step.scene] || {};
+  if (sceneObj.layout !== "finale") stopBgm();
+
+  renderSceneVisual(step, sceneObj);
+  renderTeleprompter(step);
+  renderLiveSubtitle(step);
+  showLiveCueToast(step);
+  requestAnimationFrame(syncStageSafeZones);
+
+  if (step.kind === "typing_anim") {
+    syncCartoonVideo(step, true);
+    runTypingAnimation(sceneObj);
+    return;
+  }
+  if (step.video) {
+    const wrap = document.getElementById("stageVideoWrap");
+    const vid = document.getElementById("stageVideo");
+    const sv = document.getElementById("stageView");
+    if (wrap && vid) {
+      sv.classList.add("has-mv-video");
+      wrap.style.display = "flex";
+      vid.src = bustUrl(step.video);
+      vid.volume = 0.85;
+      vid.controls = false;
+      vid.onended = () => onStepAudioEnded(step);
+      vid.play().catch(() => { vid.controls = true; });
+      return;
+    }
+  }
+  if (step.kind === "bgm" && step.audio) {
+    bgmAudio.src = bustUrl(step.audio); bgmAudio.volume = 0.55;
+    bgmAudio.onended = null;
+    bgmAudio.play().catch(() => {});
+    syncCartoonVideo(step, true);
+    if (state.autoSlide && curIdx < activeSteps.length - 1) {
+      const ts = (HAS_CARTOON && state.displayMode !== "pptx_only" && CARTOON_CFG.timestamps) ? CARTOON_CFG.timestamps[step.id] : null;
+      if (ts && ts.dur) {
+        autoAdvanceTimer = setTimeout(() => nextStep(), Math.max(1500, Math.round(ts.dur * 1000)));
+      } else {
+        bgmAudio.onended = () => nextStep();
+      }
+    } else if (state.mode === "rehearsal" && state.autoNext && sceneObj.layout === "finale") {
+      autoAdvanceTimer = setTimeout(() => nextStep(), 1500);
+    }
+    return;
+  }
+
+  const playVoice = shouldPlayVoiceForStep(step);
+  const srcObj = getAudioSourceForStep(step);
+  const isSpoken = (step.kind === "line" || step.kind === "vo" || step.kind === "chat_msg");
+  const waitingForHuman = (state.mode === "rehearsal" && isSpoken && !playVoice);
+  const autoSlideActive = scheduleAutoSlideIfEligible(step, sceneObj);
+  const shouldPlayCartoon = !waitingForHuman && (playVoice || autoSlideActive || step.kind === "bgm" || step.kind === "alert");
+  syncCartoonVideo(step, shouldPlayCartoon);
+
+  const playMain = () => {
+    if (playVoice && srcObj) {
+      mainAudio.src = bustUrl(srcObj.src);
+      mainAudio.playbackRate = (step.kind === "alert") ? 1.0 : state.rate;
+      mainAudio.onended = () => onStepAudioEnded(step);
+      mainAudio.play().catch(() => {});
+    }
+  };
+
+  if (step.sfxBefore) {
+    sfxAudio.src = bustUrl(step.sfxBefore);
+    sfxAudio.onended = () => playMain();
+    sfxAudio.play().catch(() => playMain());
+  } else {
+    playMain();
+  }
+}
+
+function onStepAudioEnded(step) {
+  const next = activeSteps[curIdx + 1];
+  if (!next) return;
+  if (next.chainWithPrev && shouldPlayVoiceForStep(next)) {
+    autoAdvanceTimer = setTimeout(() => nextStep(), 150);
+    return;
+  }
+  if (state.mode === "live" && next.autoChainIfAi && shouldPlayVoiceForStep(next)) {
+    autoAdvanceTimer = setTimeout(() => nextStep(), 500);
+    return;
+  }
+  if ((state.mode === "rehearsal" && state.autoNext) || state.autoSlide) {
+    autoAdvanceTimer = setTimeout(() => nextStep(), next.kind === "slide" ? 700 : 420);
+  }
+}
+
+function nextStep() { if (curIdx < activeSteps.length - 1) renderStep(curIdx + 1); }
+function prevStep() { if (curIdx > 0) renderStep(curIdx - 1); }
+function replayCurrent() { renderStep(curIdx); }
+
+/* =====================================================================
+ * UNIVERSAL 8-LAYOUT SCENE RENDERER
+ * ===================================================================== */
+function setHeader(show, pill, title, time, pillCol) {
+  const hdr = document.getElementById("stageHeader");
+  hdr.style.display = show ? "flex" : "none";
+  if (show) {
+    const p = document.getElementById("actPill");
+    p.textContent = pill || "";
+    p.style.background = pillCol || "var(--primary)";
+    p.style.display = pill ? "block" : "none";
+    document.getElementById("actTitle").textContent = title || "";
+    const tp = document.getElementById("timePill");
+    tp.textContent = time || "";
+    tp.style.display = time ? "block" : "none";
+  }
+}
+
+function applyBg(sceneObj, darkFull) {
+  const canvas = document.getElementById("stageCanvas");
+  const scrim = document.getElementById("bgScrim");
+  scrim.className = "bg-scrim" + (darkFull ? " dark-full" : "");
+  if (sceneObj.bg) {
+    canvas.style.backgroundImage = `url('${sceneObj.bg}')`;
+  } else {
+    canvas.style.backgroundImage = `radial-gradient(circle at 25% 25%, color-mix(in srgb, var(--primary) 50%, #141018), #100c14 75%)`;
+  }
+}
+
+function renderSceneVisual(step, sc) {
+  const content = document.getElementById("sceneContent");
+  content.innerHTML = "";
+
+  switch (sc.layout) {
+    case "cover":
+      applyBg(sc, true); setHeader(false);
+      content.innerHTML = `
+        ${sc.badge ? `<div class="cover-badge">${sc.badge}</div>` : ""}
+        <div class="cover-title">${sc.title || MANIFEST.title}</div>
+        ${sc.subtitle ? `<div class="cover-sub">${sc.subtitle}</div>` : ""}
+      `;
+      break;
+
+    case "cast": {
+      applyBg(sc, true);
+      setHeader(true, sc.act_pill || "演 員 陣 容", sc.title || "登場人物介紹", sc.time_pill || "", sc.pill_color);
+      const cards = STAGE_ROLES.map(r => {
+        const av = state.actorAvatars[r.id] || r.avatar || "";
+        const avEl = av
+          ? `<img src="${av}" alt="${r.name}">`
+          : `<div class="cast-avatar-fallback" style="background:${r.color || '#444'};">${r.name.slice(0,1)}</div>`;
+        const nm = (state.actorNames[r.id] || "").trim();
+        return `
+          <div class="cast-card">
+            ${avEl}
+            <div>
+              <div class="cast-card-role">${r.name}</div>
+              <div class="cast-card-tag">${r.tagline || ""}</div>
+              <div class="cast-card-actor">${nm ? "飾：" + nm : "傾情演出"}</div>
+            </div>
+          </div>`;
+      }).join("");
+      content.innerHTML = `<div class="cast-board">${cards}</div>`;
+      break;
+    }
+
+    case "card":
+      applyBg(sc, true);
+      setHeader(!!sc.act_pill, sc.act_pill, sc.title, sc.time_pill, sc.pill_color);
+      content.innerHTML = `
+        ${sc.badge ? `<div class="cover-badge" style="background:#915c20;">${sc.badge}</div>` : ""}
+        ${(sc.cards || []).map(c => `
+          <div class="quote-card ${c.style === 'error' ? 'is-error' : ''}">
+            ${c.style === 'error' && c.ref ? `<div class="quote-ref">${c.ref}</div>` : ""}
+            <div class="quote-text">${c.body}</div>
+            ${c.style !== 'error' && c.ref ? `<div class="quote-ref">${c.ref}</div>` : ""}
+          </div>
+        `).join("")}
+        ${sc.takeaway ? `<div class="takeaway-line">${sc.takeaway}</div>` : ""}
+      `;
+      break;
+
+    case "alert": {
+      applyBg({}, false);
+      setHeader(true, sc.act_pill || "緊 急 警 報", sc.title || "", sc.time_pill || "", "#dc2626");
+      let counter = sc.counter_start || 100000;
+      content.innerHTML = `
+        <div class="alert-stage">
+          <div class="alert-box">
+            <div class="alert-banner">${sc.banner || "URGENT ALERT"}</div>
+            <div class="alert-card">
+              ${(sc.lines || []).map(ln => `<div style="color:${ln.color || '#f5d2d2'};">${ln.text}</div>`).join("")}
+              ${sc.counter_label ? `<div style="margin-top:10px;"><span>${sc.counter_label}</span><span class="alert-counter" id="liveCounter">${counter.toLocaleString()}+</span></div>` : ""}
+              ${sc.status_line ? `<div style="margin-top:8px; font-size:0.82em; color:#8ce196;">${sc.status_line}</div>` : ""}
+            </div>
+            ${sc.call_bar ? `<div class="alert-call">${sc.call_bar}</div>` : ""}
+          </div>
+        </div>
+      `;
+      if (sc.counter_label) {
+        alertTimer = setInterval(() => {
+          counter += Math.floor((sc.counter_step || 2500) * (0.7 + Math.random() * 0.6));
+          const el = document.getElementById("liveCounter");
+          if (el) el.textContent = counter.toLocaleString() + "+";
+        }, 280);
+      }
+      break;
+    }
+
+    case "chat":
+    case "typing_anim": {
+      document.getElementById("stageCanvas").style.backgroundImage = "";
+      document.getElementById("stageCanvas").style.backgroundColor = "#161a24";
+      document.getElementById("bgScrim").className = "bg-scrim";
+      setHeader(true, sc.act_pill || "", sc.title || "", sc.time_pill || "", sc.pill_color || "#2a7d56");
+      const allMsgs = sc.messages || [];
+      const showCount = sc.layout === "typing_anim" ? allMsgs.length : (step.chatCount ?? allMsgs.length);
+      const msgsHtml = allMsgs.slice(0, showCount).map(m => `
+        <div class="chat-row">
+          <div class="chat-av" style="background:${m.color || '#4285f4'};">${m.avatar || m.name.slice(0,1)}</div>
+          <div><div class="chat-name">${m.name}</div><div class="chat-bubble">${m.text}</div></div>
+        </div>
+      `).join("");
+      content.innerHTML = `
+        <div class="chat-shell">
+          <div class="chat-head">${sc.chat_title || "群組對話"}</div>
+          <div class="chat-body" id="chatBody">${msgsHtml}</div>
+          <div class="chat-input-bar">
+            <div class="chat-input-box" id="chatInput" style="color:#a5a5a5;">輸入訊息...</div>
+            <button class="chat-send-btn" id="chatSendBtn">發送</button>
+          </div>
+        </div>
+      `;
+      break;
+    }
+
+    case "finale":
+      applyBg(sc, true); setHeader(false);
+      content.innerHTML = `
+        ${sc.badge ? `<div class="cover-badge">${sc.badge}</div>` : ""}
+        <div class="cover-title" style="font-size:clamp(36px,5.4vw,74px);">${sc.title || MANIFEST.title}</div>
+        ${sc.box_lines ? `<div class="finale-box">${sc.box_lines.join("<br>")}</div>` : ""}
+      `;
+      break;
+
+    default: // "backdrop"
+      applyBg(sc, false);
+      setHeader(true, sc.act_pill || "", sc.title || "", sc.time_pill || "", sc.pill_color);
+      if (sc.footer_bar) {
+        content.innerHTML = `<div class="bottom-summary-bar">${sc.footer_bar}</div>`;
+      }
+      break;
+  }
+}
+
+function runTypingAnimation(sc) {
+  const draft = sc.draft || "";
+  const finalMsg = sc.final_msg || "";
+  const inp = document.getElementById("chatInput");
+  const btn = document.getElementById("chatSendBtn");
+  const body = document.getElementById("chatBody");
+  if (!inp || !btn || !body) return;
+
+  const playTick = (src, vol) => {
+    try { sfxAudio.src = src; sfxAudio.volume = vol; sfxAudio.currentTime = 0; sfxAudio.play().catch(()=>{}); } catch(e){}
+  };
+
+  inp.style.color = "#1e1e1e";
+  let t = 350;
+  for (let k = 1; k <= draft.length; k += 2) {
+    const sub = draft.slice(0, Math.min(k, draft.length));
+    animTimers.push(setTimeout(() => { inp.textContent = sub + "｜"; btn.classList.add("ready"); if (k % 4 === 1) playTick("audio/sfx_key.mp3", 0.35); }, t));
+    t += 150;
+  }
+  t += 2000;
+  for (let k = draft.length; k >= 0; k -= 4) {
+    const sub = draft.slice(0, Math.max(0, k));
+    animTimers.push(setTimeout(() => { inp.textContent = sub ? sub + "｜" : "｜"; if (!sub) btn.classList.remove("ready"); if (k % 8 === 0) playTick("audio/sfx_del.mp3", 0.35); }, t));
+    t += 135;
+  }
+  t += 550;
+  for (let k = 2; k <= finalMsg.length; k += 2) {
+    const sub = finalMsg.slice(0, Math.min(k, finalMsg.length));
+    animTimers.push(setTimeout(() => { inp.textContent = sub + "｜"; btn.classList.add("ready"); if (k % 4 === 2) playTick("audio/sfx_key.mp3", 0.35); }, t));
+    t += 135;
+  }
+  t += 350;
+  animTimers.push(setTimeout(() => {
+    inp.textContent = "輸入訊息..."; inp.style.color = "#a5a5a5"; btn.classList.remove("ready");
+    playTick("audio/sfx_ding.mp3", 0.65);
+    const row = document.createElement("div");
+    row.className = "chat-row mine";
+    row.innerHTML = `<div class="chat-av" style="background:#cd564b;">${sc.sender_avatar || "我"}</div><div class="chat-bubble">${finalMsg}</div>`;
+    body.appendChild(row); body.scrollTop = body.scrollHeight;
+  }, t));
+  t += 1600;
+  animTimers.push(setTimeout(() => {
+    if (state.mode === "rehearsal") nextStep();
+    else if (sc.highlight_scene && MANIFEST.scenes[sc.highlight_scene]) renderSceneVisual({}, MANIFEST.scenes[sc.highlight_scene]);
+  }, t));
+}
+
+/* =====================================================================
+ * TELEPROMPTER & BLIND MEMORIZATION CONTROLS
+ * ===================================================================== */
+function shouldMaskStep(step) {
+  if (state.mode !== "rehearsal") return false;
+  const isSpoken = (step.kind === "line" || step.kind === "vo" || step.kind === "chat_msg");
+  if (!isSpoken) return false;
+  if (state.maskMode === "hide_all") return true;
+  if (state.maskMode === "hide_mine") return !shouldPlayVoiceForStep(step);
+  return false;
+}
+
+function cycleMaskMode() {
+  const order = ["show", "hide_mine", "hide_all"];
+  state.maskMode = order[(order.indexOf(state.maskMode) + 1) % order.length];
+  peekRevealed = false; saveSettings();
+  if (activeSteps[curIdx]) renderTeleprompter(activeSteps[curIdx]);
+}
+function togglePeek() { peekRevealed = !peekRevealed; if (activeSteps[curIdx]) renderTeleprompter(activeSteps[curIdx]); }
+function togglePeekIfMasked() { const s = activeSteps[curIdx]; if (s && shouldMaskStep(s)) togglePeek(); }
+
+function playDemoVoice() {
+  const step = activeSteps[curIdx];
+  const srcObj = step && getAudioSourceForStep(step);
+  if (!srcObj) return;
+  mainAudio.pause(); mainAudio.currentTime = 0; mainAudio.onended = null;
+  mainAudio.src = bustUrl(srcObj.src); mainAudio.playbackRate = state.rate;
+  mainAudio.play().catch(() => {});
+}
+
+function renderTeleprompter(step) {
+  const tp = document.getElementById("teleprompter");
+  const r = ROLE_MAP[step.role] || ROLE_MAP["sfx"];
+  const playVoice = shouldPlayVoiceForStep(step);
+  const srcObj = getAudioSourceForStep(step);
+  const isSpoken = (step.kind === "line" || step.kind === "vo" || step.kind === "chat_msg");
+  const isHumanTurn = isSpoken && !playVoice;
+  const masked = shouldMaskStep(step);
+  const hideNow = masked && !peekRevealed;
+
+  document.body.classList.toggle("has-practice-line", state.mode === "rehearsal" && isHumanTurn);
+  tp.classList.toggle("your-turn", isHumanTurn);
+  const badge = document.getElementById("tpRoleBadge");
+  badge.textContent = r.name;
+  badge.style.background = r.color || "#92400e";
+
+  document.getElementById("tpTurnFlag").style.display = isHumanTurn ? "inline-block" : "none";
+  const aiFlagEl = document.getElementById("tpAiFlag");
+  aiFlagEl.textContent = "🤖 AI 對戲播放中…";
+  aiFlagEl.style.display = (!isHumanTurn && playVoice && srcObj && !srcObj.isHuman) ? "inline-block" : "none";
+  const humanRecFlag = document.getElementById("tpHumanRecFlag");
+  const showHumanRec = (!isHumanTurn && playVoice && srcObj && srcObj.isHuman);
+  humanRecFlag.style.display = showHumanRec ? "inline-block" : "none";
+  if (showHumanRec && srcObj.setLabel) humanRecFlag.textContent = `${srcObj.setLabel} 播放中…`;
+  document.getElementById("tpStageDir").textContent = step.dir ? `（${step.dir}）` : "";
+
+  const lineEl = document.getElementById("tpLine");
+  lineEl.classList.toggle("is-masked", hideNow);
+  if (hideNow) {
+    const msg = isHumanTurn ? "🙈 台詞已隱藏（請憑記憶對著場景說出您的台詞！）" : "🎧 實戰脫稿模式：請專心聆聽對手台詞…";
+    lineEl.innerHTML = `<span>${msg}</span><span class="tp-peek-hint">點此或按 H 偷看提詞</span>`;
+  } else {
+    lineEl.textContent = step.text || "";
+  }
+
+  const maskLabels = { show: "👀 台詞：全顯示", hide_mine: "🙈 盲背：隱我詞", hide_all: "🎭 脫稿：全隱藏" };
+  document.getElementById("btnCycleMask").textContent = maskLabels[state.maskMode] || "👀 台詞：全顯示";
+
+  const btnPeek = document.getElementById("btnPeek");
+  btnPeek.style.display = masked ? "inline-block" : "none";
+  btnPeek.textContent = peekRevealed ? "🙈 收起提詞 (H)" : "👀 偷看提詞 (H)";
+
+  document.getElementById("btnDemo").style.display = (isHumanTurn && srcObj) ? "inline-block" : "none";
+  const btnRec = document.getElementById("btnRecLine");
+  btnRec.style.display = isSpoken ? "inline-block" : "none";
+  const hasBrowserRec = !!(runtimeVoiceSets["browser_rec"] && runtimeVoiceSets["browser_rec"].files[step.id]);
+  if (!isRecording) btnRec.textContent = hasBrowserRec ? "🎙 重錄本句" : "🎙 錄製本句";
+  document.getElementById("btnDlRec").style.display = hasBrowserRec ? "inline-block" : "none";
+
+  document.getElementById("tpProgress").textContent = `${curIdx + 1} / ${activeSteps.length}`;
+
+  const next = activeSteps[curIdx + 1];
+  if (next) {
+    const nr = ROLE_MAP[next.role] || ROLE_MAP["sfx"];
+    if (shouldMaskStep(next)) {
+      document.getElementById("tpNextHint").textContent = `下一句：【${nr.name}】（背詞模式已隱藏）`;
+    } else {
+      const preview = (next.text || "").slice(0, 34) + ((next.text || "").length > 34 ? "…" : "");
+      document.getElementById("tpNextHint").textContent = `下一句：【${nr.name}】${preview}`;
+    }
+  } else {
+    document.getElementById("tpNextHint").textContent = "已到劇終！按 Esc 返回設定頁";
+  }
+}
+
+function showLiveCueToast(step) {
+  const toast = document.getElementById("liveCueToast");
+  if (state.mode !== "live") { toast.style.display = "none"; return; }
+  if ((step.kind === "vo" || step.kind === "chat_msg") && !shouldPlayVoiceForStep(step)) {
+    const r = ROLE_MAP[step.role];
+    toast.textContent = `🎤 真人配音提示：【${r.name}】請現場開麥朗讀，說完按遙控器繼續`;
+    toast.style.display = "block";
+  } else {
+    toast.style.display = "none";
+  }
+}
+
+/* =====================================================================
+ * REMOTE CONTROL / KEYBOARD / CLICK
+ * ===================================================================== */
+document.addEventListener("keydown", (e) => {
+  if (document.getElementById("stageView").style.display !== "block") return;
+  if (e.code === "Space" || e.code === "ArrowRight" || e.code === "PageDown" || e.code === "Enter") {
+    e.preventDefault(); nextStep();
+  } else if (e.code === "ArrowLeft" || e.code === "PageUp" || e.code === "Backspace") {
+    e.preventDefault(); prevStep();
+  } else if (e.key === "r" || e.key === "R") {
+    e.preventDefault(); replayCurrent();
+  } else if (e.key === "h" || e.key === "H") {
+    e.preventDefault(); togglePeekIfMasked();
+  } else if (e.key === "v" || e.key === "V") {
+    e.preventDefault(); playDemoVoice();
+  } else if (e.key === "c" || e.key === "C") {
+    e.preventDefault(); toggleConsoleHidden();
+  } else if (e.key === "p" || e.key === "P") {
+    e.preventDefault(); cycleDisplayMode();
+  } else if (e.key === "a" || e.key === "A") {
+    e.preventDefault(); toggleAutoSlide();
+  } else if (e.key === "s" || e.key === "S") {
+    if (state.mode === "live") { e.preventDefault(); toggleLiveSubtitles(); }
+  } else if (e.key === "f" || e.key === "F") {
+    e.preventDefault(); toggleFullscreen();
+  } else if (e.key === "Escape") {
+    e.preventDefault(); exitToSetup();
+  }
+});
+
+document.getElementById("stageCanvas").addEventListener("click", (e) => {
+  if (e.target.closest("#hudBar") || e.target.closest("#teleprompter") || e.target.closest("#btnShowConsole") || e.target.closest("#pipSwapBtn")) return;
+  if (state.displayMode === "video_pip_pptx") { swapPipMain(); return; }
+  nextStep();
+});
+
+window.addEventListener("resize", () => requestAnimationFrame(syncStageSafeZones));
+if (window.ResizeObserver) {
+  const _dockRO = new ResizeObserver(() => requestAnimationFrame(syncStageSafeZones));
+  ["stageHeader", "teleprompter", "liveSubtitleBar"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) _dockRO.observe(el);
+  });
+}
+
+loadSettings();
+populateStartActs();
+renderSetupUI();
+</script>
+</body>
+</html>

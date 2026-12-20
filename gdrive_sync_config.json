@@ -1,0 +1,15 @@
+{
+  "project_name": "《威尼斯商人・法庭交鋒》經典舞台劇樣本",
+  "doc_id": "1n7JEgqgEcJUPUFGR5wG_KPfWU-yFaXXH6xfER4jsup4",
+  "doc_url": "https://docs.google.com/document/d/1n7JEgqgEcJUPUFGR5wG_KPfWU-yFaXXH6xfER4jsup4/edit",
+  "input_mode": "full_script",
+  "publish_targets": {
+    "github_pages": true
+  },
+  "stage_constraints": {
+    "mics": 4,
+    "same_side_reentry": true,
+    "fixed_props": ["中央主審高背椅 1 把"],
+    "language": "zh-Hant"
+  }
+}

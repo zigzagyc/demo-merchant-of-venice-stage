@@ -1,0 +1,6 @@
+~$*
+.DS_Store
+.stage_build_tmp/
+build_venice_bgm.py
+finish_venice_audio.py
+render_venice_cartoon.py
