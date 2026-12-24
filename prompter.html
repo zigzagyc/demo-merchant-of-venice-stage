@@ -346,9 +346,11 @@
           <span class="hint">${tx(r.tagline || "")}</span>
         `;
         btn.addEventListener("click", () => {
+          const oldRole = tab.roleId;
           tab.roleId = r.id;
           tab.roleName = r.name;
           saveTabsMeta();
+          sendRolePresence(tab, oldRole);
           renderActiveView();
         });
         rlist.appendChild(btn);
@@ -462,6 +464,7 @@
             } catch {}
           }
           saveTabsMeta();
+          if (tab.roleId) sendRolePresence(tab, null);
           if (focusOnConnect) activeRoom = tab.roomCode;
           renderActiveView();
         });
@@ -472,6 +475,7 @@
             tab.manifest = data.payload;
             tab.playTitle = data.payload.title || tab.playTitle;
             saveTabsMeta();
+            if (tab.roleId) sendRolePresence(tab, null);
             renderActiveView();
           } else if (data.type === "step" && data.payload) {
             const changed = !tab.liveState || tab.liveState.stepId !== data.payload.stepId;
@@ -509,10 +513,26 @@
       connectTab(tab, true);
     }
 
+    function sendRolePresence(tab, oldRoleId) {
+      const c = conns.get(tab.roomCode);
+      if (!c || !c.open) return;
+      if (oldRoleId && oldRoleId !== tab.roleId) {
+        try { c.send({ type: "actor_leave", roleId: oldRoleId }); } catch {}
+      }
+      if (tab.roleId) {
+        try { c.send({ type: "actor_ready", roleId: tab.roleId, roleName: tab.roleName }); } catch {}
+      }
+    }
+
     document.getElementById("btnConnect").addEventListener("click", () => addOrConnectRoom(roomInput.value));
     document.getElementById("btnSwitchRole").addEventListener("click", () => {
       const t = tabs.find(x => x.roomCode === activeRoom);
-      if (t) { t.roleId = null; t.roleName = ""; saveTabsMeta(); renderActiveView(); }
+      if (t) {
+        const old = t.roleId;
+        t.roleId = null; t.roleName = ""; saveTabsMeta();
+        sendRolePresence(t, old);
+        renderActiveView();
+      }
     });
     document.getElementById("btnFontUp").addEventListener("click", () => {
       fontScale = Math.min(1.8, +(fontScale + 0.12).toFixed(2));
