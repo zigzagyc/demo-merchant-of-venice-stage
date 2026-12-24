@@ -123,13 +123,28 @@
     }
     .now-meta { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .now-speaker { font-size: 0.88rem; font-weight: 600; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .practice-bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 6px; }
+    .practice-bar .btn { flex: 1; min-height: 42px; font-size: 0.92rem; }
+    .lang-select {
+      padding: 5px 8px; min-height: 34px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .room-tab.practice { border-color: #14b8a6; background: rgba(20, 184, 166, 0.14); color: #99f6e4; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-title" id="topTitle">🎭 演員多劇即時提詞器</div>
     <div class="topbar-actions">
-      <button type="button" class="btn" id="btnLang" title="切換繁體／簡體中文">繁體</button>
+      <select id="langSelect" class="lang-select" title="切換語言 / Language">
+        <option value="zh-Hant">繁體</option>
+        <option value="zh-Hans">簡體</option>
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+        <option value="ja">日本語</option>
+        <option value="ko">한국어</option>
+      </select>
       <button type="button" class="btn active" id="btnAutoTab" title="有房間播放時自動切換到該劇分頁">⚡ 自動跳轉:開</button>
       <button type="button" class="btn" id="btnFontDown" hidden>A-</button>
       <button type="button" class="btn" id="btnFontUp" hidden>A+</button>
@@ -145,6 +160,7 @@
       <p class="hint" id="connectHint">輸入主控台提供的 6 碼房間代號，可同時加入多部劇，系統會自動切換到正在開播的劇目。</p>
       <input type="text" id="roomInput" maxlength="16" placeholder="例如：WAWJ27" autocomplete="off" autocorrect="off" autocapitalize="characters">
       <button type="button" class="btn btn-primary" id="btnConnect">🔗 加入並連線房間</button>
+      <button type="button" class="btn" id="btnSelfPractice" style="min-height:42px;border-color:#14b8a6;color:#99f6e4;">🎭 單機自我練習（不連線、不影響任何演出）</button>
       <div class="hint" id="connectStatus"></div>
     </section>
 
@@ -167,6 +183,10 @@
           <span id="connStatus">🟢 即時連線中</span>
         </div>
         <div class="now-speaker" id="nowSpeaker">目前進度：尚未開始</div>
+        <div class="practice-bar" id="practiceBar" hidden>
+          <button type="button" class="btn" id="btnPracticePrev">⬅ 上一句</button>
+          <button type="button" class="btn btn-primary" id="btnPracticeNext">下一句 ➡</button>
+        </div>
       </div>
     </section>
   </main>
@@ -185,12 +205,79 @@
       try { toSimpConverter = window.OpenCC.Converter({ from: "tw", to: "cn" }); } catch {}
     }
 
+    const UI_I18N = {
+      "en": {
+        "🎭 演員多劇即時提詞器": "🎭 OpenStage Teleprompter",
+        "⚡ 自動跳轉:開": "⚡ Auto-Tab: ON",
+        "⚡ 自動跳轉:關": "⚡ Auto-Tab: OFF",
+        "換角色": "Switch Role",
+        "新增／連線劇目房間": "Join Live Room or Self-Practice",
+        "輸入主控台提供的 6 碼房間代號，可同時加入多部劇，系統會自動切換到正在開播的劇目。": "Enter the 6-char room code from the main console, or start an isolated self-practice session.",
+        "🔗 加入並連線房間": "🔗 Join Live Room",
+        "🎭 單機自我練習（不連線、不影響任何演出）": "🎭 Self-Practice (Isolated, No Broadcast)",
+        "+ 新增房間": "+ Add Room",
+        "⏳ 等待上場": "⏳ Standby",
+        "🎤 輪到您了！": "🎤 Your Turn!",
+        "⏳ 準備下一句": "⏳ Up Next",
+        "✅ 您的台詞已全部結束": "✅ Your Lines Complete",
+        "⬅ 上一句": "⬅ Prev",
+        "下一句 ➡": "Next ➡"
+      },
+      "es": {
+        "🎭 演員多劇即時提詞器": "🎭 Apuntador OpenStage",
+        "換角色": "Cambiar Rol",
+        "🔗 加入並連線房間": "🔗 Unirse a Sala",
+        "🎭 單機自我練習（不連線、不影響任何演出）": "🎭 Práctica Individual (Aislada)",
+        "+ 新增房間": "+ Sala",
+        "⏳ 等待上場": "⏳ En espera",
+        "🎤 輪到您了！": "🎤 ¡Tu turno!",
+        "⏳ 準備下一句": "⏳ Siguiente",
+        "⬅ 上一句": "⬅ Anterior",
+        "下一句 ➡": "Siguiente ➡"
+      },
+      "ja": {
+        "🎭 演員多劇即時提詞器": "🎭 OpenStage プロンプター",
+        "換角色": "役を変更",
+        "🔗 加入並連線房間": "🔗 ルームに参加",
+        "🎭 單機自我練習（不連線、不影響任何演出）": "🎭 個人練習（オフライン・影響なし）",
+        "+ 新增房間": "+ 追加",
+        "⏳ 等待上場": "⏳ 待機中",
+        "🎤 輪到您了！": "🎤 あなたの番です！",
+        "⏳ 準備下一句": "⏳ 次のセリフ",
+        "⬅ 上一句": "⬅ 前へ",
+        "下一句 ➡": "次へ ➡"
+      },
+      "ko": {
+        "🎭 演員多劇即時提詞器": "🎭 OpenStage 프롬프터",
+        "換角色": "역할 변경",
+        "🔗 加入並連線房間": "🔗 방 참가",
+        "🎭 單機自我練習（不連線、不影響任何演出）": "🎭 혼자 연습 (독립 실행)",
+        "+ 新增房間": "+ 방 추가",
+        "⏳ 等待上場": "⏳ 대기 중",
+        "🎤 輪到您了！": "🎤 차례입니다!",
+        "⏳ 準備下一句": "⏳ 다음 대사",
+        "⬅ 上一句": "⬅ 이전",
+        "下一句 ➡": "다음 ➡"
+      }
+    };
+
     function tx(str) {
       if (!str) return "";
       if (langMode === "zh-Hans" && toSimpConverter) {
         try { return toSimpConverter(str); } catch {}
       }
+      if (UI_I18N[langMode] && UI_I18N[langMode][str]) {
+        return UI_I18N[langMode][str];
+      }
       return str;
+    }
+
+    function txStep(step, field) {
+      if (!step) return "";
+      if (step.translations && step.translations[langMode] && step.translations[langMode][field]) {
+        return step.translations[langMode][field];
+      }
+      return tx(step[field] || "");
     }
 
     let tabs = [];
@@ -212,7 +299,7 @@
     applyScale();
 
     function saveTabsMeta() {
-      const slim = tabs.map(t => ({
+      const slim = tabs.filter(t => !t.isPractice).map(t => ({
         roomCode: t.roomCode,
         playTitle: t.playTitle,
         roleId: t.roleId,
@@ -239,14 +326,16 @@
     }
 
     function updateStaticLabels() {
-      document.getElementById("btnLang").textContent = langMode === "zh-Hans" ? "簡體" : "繁體";
-      document.getElementById("btnLang").classList.toggle("active", langMode === "zh-Hans");
+      document.getElementById("langSelect").value = langMode;
       document.getElementById("btnAutoTab").textContent = tx(autoFocusTab ? "⚡ 自動跳轉:開" : "⚡ 自動跳轉:關");
       document.getElementById("btnAutoTab").classList.toggle("active", autoFocusTab);
       document.getElementById("btnSwitchRole").textContent = tx("換角色");
       document.getElementById("connectTitle").textContent = tx("新增／連線劇目房間");
       document.getElementById("connectHint").textContent = tx("輸入主控台提供的 6 碼房間代號，可同時加入多部劇，系統會自動切換到正在開播的劇目。");
       document.getElementById("btnConnect").textContent = tx("🔗 加入並連線房間");
+      document.getElementById("btnSelfPractice").textContent = tx("🎭 單機自我練習（不連線、不影響任何演出）");
+      document.getElementById("btnPracticePrev").textContent = tx("⬅ 上一句");
+      document.getElementById("btnPracticeNext").textContent = tx("下一句 ➡");
     }
 
     function renderTabBar() {
@@ -254,8 +343,10 @@
       for (const t of tabs) {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "room-tab" + (activeRoom === t.roomCode ? " active" : "") + (t.connected ? " connected" : "");
-        const label = t.roleName ? `${t.playTitle}（${t.roleName.split("（")[0]}）` : `${t.playTitle} [${t.roomCode}]`;
+        btn.className = "room-tab" + (activeRoom === t.roomCode ? " active" : "") + (t.connected ? " connected" : "") + (t.isPractice ? " practice" : "");
+        const label = t.isPractice
+          ? `🎭 ${t.playTitle}（練習）`
+          : (t.roleName ? `${t.playTitle}（${t.roleName.split("（")[0]}）` : `${t.playTitle} [${t.roomCode}]`);
         btn.innerHTML = `<span class="dot"></span><span>${tx(label)}</span><span class="close-x" title="移除">✕</span>`;
         btn.addEventListener("click", (e) => {
           if (e.target.classList.contains("close-x")) {
@@ -336,6 +427,23 @@
       document.getElementById("roleHeading").textContent = tx(`《${tab.playTitle}》— 請選擇您的角色`);
       const rlist = document.getElementById("rolesList");
       rlist.innerHTML = "";
+      const obsBtn = document.createElement("button");
+      obsBtn.type = "button";
+      obsBtn.className = "role-card";
+      obsBtn.innerHTML = `
+        <span class="role-badge" style="background:#0284c7">${tx("👀 觀察者（唯讀觀看）")}</span>
+        <span class="hint">${tx("同步觀看全劇進度與各角色台詞，不佔用角色")}</span>
+      `;
+      obsBtn.addEventListener("click", () => {
+        const oldRole = tab.roleId;
+        tab.roleId = "__OBSERVER__";
+        tab.roleName = "觀察者";
+        saveTabsMeta();
+        if (!tab.isPractice) sendRolePresence(tab, oldRole);
+        renderActiveView();
+      });
+      rlist.appendChild(obsBtn);
+
       for (const r of (tab.manifest.roles || [])) {
         if (r.category === "sfx") continue;
         const btn = document.createElement("button");
@@ -350,7 +458,7 @@
           tab.roleId = r.id;
           tab.roleName = r.name;
           saveTabsMeta();
-          sendRolePresence(tab, oldRole);
+          if (!tab.isPractice) sendRolePresence(tab, oldRole);
           renderActiveView();
         });
         rlist.appendChild(btn);
@@ -381,9 +489,24 @@
       const myCue = document.getElementById("myCue");
       myCard.scrollTop = 0;
 
-      document.getElementById("connStatus").textContent = tab.connected
-        ? tx(`🟢 房間 ${tab.roomCode} 已連線`)
-        : tx(`🟡 房間 ${tab.roomCode} 等待主控台`);
+      document.getElementById("practiceBar").hidden = !tab.isPractice;
+      document.getElementById("connStatus").textContent = tab.isPractice
+        ? tx("🎭 單機自我練習中（不對外通訊）")
+        : (tab.connected
+          ? tx(`🟢 房間 ${tab.roomCode} 已連線`)
+          : tx(`🟡 房間 ${tab.roomCode} 重新連線中…`));
+
+      if (tab.roleId === "__OBSERVER__" && live && live.stepId) {
+        myCard.classList.remove("is-my-turn");
+        turnFlag.textContent = tx(`👀 ${live.roleName || live.actLabel || "觀察中"}`);
+        myDir.textContent = live.dir ? tx(`（${live.dir}）`) : "";
+        myLine.textContent = txStep(live, "text") || tx(live.dir || "");
+        const nxt = (tab.manifest?.timeline || [])[(tab.manifest?.timeline || []).findIndex(s => s.id === live.stepId) + 1];
+        myCue.textContent = nxt ? tx(`⏭ 下一句：${(nxt.text || "").slice(0, 26)}…`) : "";
+        document.getElementById("nowAct").textContent = tx(`${live.actLabel || ""}（${live.stepId}）`);
+        document.getElementById("nowSpeaker").textContent = tx(`👀 觀察者模式｜${live.roleName || ""}`);
+        return;
+      }
 
       if (!live || !live.stepId) {
         document.getElementById("nowAct").textContent = tx("等待主控台開播…");
@@ -507,8 +630,75 @@
           tab.connected = false;
           renderTabBar();
           if (activeRoom === tab.roomCode) updatePrompterUI(tab);
+          if (!tab.isPractice && tabs.some(x => x.roomCode === tab.roomCode)) {
+            setTimeout(() => connectTab(tab, false), 2000);
+          }
         });
       });
+    }
+
+    async function startSelfPractice() {
+      let tab = tabs.find(t => t.isPractice);
+      if (!tab) {
+        tab = {
+          roomCode: "__PRACTICE__",
+          playTitle: "本機劇本",
+          roleId: null,
+          roleName: "",
+          manifest: null,
+          liveState: null,
+          connected: false,
+          isPractice: true,
+          practiceIdx: 0
+        };
+        tabs.push(tab);
+      }
+      if (!tab.manifest) {
+        try {
+          const res = await fetch("./play_manifest.json?v=" + Date.now());
+          if (res.ok) {
+            tab.manifest = await res.json();
+            tab.playTitle = tab.manifest.title || tab.playTitle;
+          }
+        } catch {}
+      }
+      if (!tab.manifest || !(tab.manifest.timeline || []).length) {
+        connectStatus.textContent = tx("⚠️ 找不到本機 play_manifest.json，請輸入房間代號連線。");
+        return;
+      }
+      const st = tab.manifest.timeline[tab.practiceIdx || 0];
+      const rObj = (tab.manifest.roles || []).find(r => r.id === st.role);
+      tab.liveState = {
+        stepId: st.id,
+        actLabel: st.act_label || "",
+        role: st.role,
+        roleName: rObj ? rObj.name : st.role,
+        text: st.text || "",
+        dir: st.dir || "",
+        translations: st.translations || null
+      };
+      activeRoom = tab.roomCode;
+      renderActiveView();
+    }
+
+    function stepPractice(delta) {
+      const tab = tabs.find(x => x.roomCode === activeRoom && x.isPractice);
+      if (!tab || !tab.manifest) return;
+      const tl = tab.manifest.timeline || [];
+      if (!tl.length) return;
+      tab.practiceIdx = Math.max(0, Math.min(tl.length - 1, (tab.practiceIdx || 0) + delta));
+      const st = tl[tab.practiceIdx];
+      const rObj = (tab.manifest.roles || []).find(r => r.id === st.role);
+      tab.liveState = {
+        stepId: st.id,
+        actLabel: st.act_label || "",
+        role: st.role,
+        roleName: rObj ? rObj.name : st.role,
+        text: st.text || "",
+        dir: st.dir || "",
+        translations: st.translations || null
+      };
+      updatePrompterUI(tab);
     }
 
     function addOrConnectRoom(rawCode) {
@@ -526,6 +716,7 @@
     }
 
     function sendRolePresence(tab, oldRoleId) {
+      if (tab.isPractice || tab.roleId === "__OBSERVER__") return;
       const c = conns.get(tab.roomCode);
       if (!c || !c.open) return;
       if (oldRoleId && oldRoleId !== tab.roleId) {
@@ -537,6 +728,9 @@
     }
 
     document.getElementById("btnConnect").addEventListener("click", () => addOrConnectRoom(roomInput.value));
+    document.getElementById("btnSelfPractice").addEventListener("click", startSelfPractice);
+    document.getElementById("btnPracticePrev").addEventListener("click", () => stepPractice(-1));
+    document.getElementById("btnPracticeNext").addEventListener("click", () => stepPractice(1));
     document.getElementById("btnSwitchRole").addEventListener("click", () => {
       const t = tabs.find(x => x.roomCode === activeRoom);
       if (t) {
@@ -554,8 +748,8 @@
       fontScale = Math.max(0.7, +(fontScale - 0.12).toFixed(2));
       applyScale();
     });
-    document.getElementById("btnLang").addEventListener("click", () => {
-      langMode = langMode === "zh-Hant" ? "zh-Hans" : "zh-Hant";
+    document.getElementById("langSelect").addEventListener("change", (e) => {
+      langMode = e.target.value;
       localStorage.setItem("openstage_prompter_lang", langMode);
       updateStaticLabels();
       renderActiveView();
