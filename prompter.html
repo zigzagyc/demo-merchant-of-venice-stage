@@ -477,6 +477,18 @@
             saveTabsMeta();
             if (tab.roleId) sendRolePresence(tab, null);
             renderActiveView();
+          } else if (data.type === "force_reset") {
+            tab.roleId = null;
+            tab.roleName = "";
+            tab.liveState = null;
+            saveTabsMeta();
+            if (activeRoom === tab.roomCode) {
+              renderActiveView();
+              const rh = document.getElementById("roleHeading");
+              if (rh) rh.textContent = tx(`🔄 主控台已重置現場連線 — 請重新選擇您的角色（《${tab.playTitle}》）`);
+            } else {
+              renderTabBar();
+            }
           } else if (data.type === "step" && data.payload) {
             const changed = !tab.liveState || tab.liveState.stepId !== data.payload.stepId;
             tab.liveState = data.payload;
