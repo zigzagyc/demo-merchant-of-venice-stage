@@ -5,20 +5,7 @@ from pathlib import Path
 POLISH_CSS = """
 <style id="venice-projector-polish">
   /* 1. Zero overlap: keep stage-header & time-pill strictly below #hudBar / #btnShowConsole */
-  .stage-header {
-    top: 64px !important;
-    left: 36px !important;
-    right: 36px !important;
-  }
-  #btnShowConsole {
-    top: 12px !important;
-    right: 16px !important;
-  }
-  #liveCueToast {
-    bottom: auto !important;
-    top: 64px !important;
-    right: 24px !important;
-  }
+  /* Safe-zone spacing is handled dynamically by stage_template.html (--hdr-top / --stage-top-safe) */
 
   /* 2. Far-distance projector legibility */
   .act-pill {
@@ -71,11 +58,6 @@ POLISH_CSS = """
 
   /* 3. Clean mobile spacing */
   @media (max-width: 680px) {
-    .stage-header {
-      top: 54px !important;
-      left: 12px !important;
-      right: 12px !important;
-    }
     .quote-text,
     body.has-bottom-dock .quote-text {
       font-size: 18px !important;
